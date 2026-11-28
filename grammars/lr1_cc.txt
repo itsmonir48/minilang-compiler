@@ -1,0 +1,3 @@
+# Grammar 4.55: S -> C C, C -> c C | d. Canonical LR(1) and LALR state counts differ.
+S -> C C
+C -> c C | d

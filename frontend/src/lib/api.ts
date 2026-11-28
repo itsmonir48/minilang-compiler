@@ -76,6 +76,23 @@ export interface CompileResult {
   scopes: Scope[] | null; tac: TacInstr[] | null;
   run: { output: string[]; error: ApiError | null; steps: number; memory: Record<string, string>; trace: RunTrace[] } | null;
 }
+export interface LRStep {
+  states: number[]; symbols: string[]; input: string[]; action: string; kind: string;
+  handle: [number, number] | null; forest: TreeNode;
+}
+export interface LRConflict {
+  state: number; symbol: string; kind: string; candidates: string[]; chosen: string | null;
+  reason: string; by_precedence: boolean; from_merge: boolean;
+}
+export interface BottomUpResult {
+  grammar: GrammarInfo; precedence: string; productions: string[]; states: string[][];
+  merged_from: number[][] | null; transitions: { from: number; symbol: string; to: number }[];
+  table: { terminals: string[]; nonterminals: string[]; rows: { state: number; action: string[]; goto: (number | null)[] }[] };
+  conflicts: LRConflict[];
+  compare: { method: string; states: number; conflicts: number; by_default: number; by_precedence: number; from_merge: number; in_class: boolean }[];
+  run: { accepted: boolean; error: ApiError | null; forms: string[]; steps: LRStep[] } | null;
+  error?: ApiError;
+}
 export interface GrammarFile { name: string; description: string; text: string }
 
 export type Result<T> = T | { error: ApiError };
@@ -114,6 +131,8 @@ export const api = {
     call<Result<{ strings: string[]; complete: boolean }>>("grammar/language", { text, max_len }),
   topdown: (text: string, method: string, input: string, use_transformed: boolean) =>
     call<TopDownResult & { error?: ApiError | null }>("topdown", { text, method, input, use_transformed }),
+  bottomup: (text: string, method: string, input: string) =>
+    call<BottomUpResult>("bottomup", { text, method, input }),
   compare: (text: string, input: string) =>
     call<{ method: string; result: string; steps: number | null; why: string }[]>(
       "topdown/compare", { text, method: "ll1", input, use_transformed: true }),

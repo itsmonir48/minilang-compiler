@@ -73,7 +73,8 @@ if not run.steps:
     st.stop()
 
 st.divider()
-k = st.slider("Step", 1, len(run.steps), len(run.steps), key=f"td_step_{method}") - 1
+k = (st.slider("Step", 1, len(run.steps), len(run.steps), key=f"td_step_{method}") - 1
+     if len(run.steps) > 1 else 0)          # a slider needs min < max
 step = run.steps[k]
 st.markdown(f"**Step {k + 1} of {len(run.steps)}:** {html.escape(step.action)}")
 

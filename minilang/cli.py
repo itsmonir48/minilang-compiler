@@ -497,6 +497,112 @@ def cmd_run(args: argparse.Namespace) -> int:
     return 0
 
 
+def _lr_table_rows(t):
+    cols = t.terminals + t.nonterminals
+    rows = []
+    for i in range(len(t.states)):
+        row = [i]
+        for c in t.terminals:
+            a = t.action.get((i, c))
+            row.append(str(a) if a else "")
+        for c in t.nonterminals:
+            row.append(t.goto.get((i, c), ""))
+        rows.append(row)
+    return ["State"] + cols, rows
+
+
+def cmd_bottomup(args: argparse.Namespace) -> int:
+    """Bottom-up (LR) parsing: SLR, canonical LR(1), LALR (4.5-4.8)."""
+    from minilang.errors import CompileError
+    from minilang.grammar import bottomup as bu
+    from minilang.tree import render_ascii
+
+    g = _load_grammar_arg(args.file)
+    if args.compare:
+        rows = [[bu.METHODS[c.method], c.states, c.conflicts, c.by_default, c.by_precedence,
+                 c.from_merge, "yes" if c.in_class else "no"] for c in bu.compare(g)]
+        print(render_table(["Table", "States", "Conflicts", "by default", "by precedence",
+                            "from merging", "Grammar in class"], rows, args.md))
+        if args.input is None:
+            return 0
+    t = bu.table(g, args.method)
+    print(f"{bu.METHODS[args.method]} table: {len(t.states)} states, "
+          f"{len(t.conflicts)} conflict(s)")
+    if args.items:
+        for i, items in enumerate(t.states):
+            extra = f"   (merged from LR(1) states {t.merged_from[i]})" if t.merged_from else ""
+            print(f"\nI{i}:{extra}")
+            for it in items:
+                print(f"    {it}")
+    if args.table:
+        print()
+        head, rows = _lr_table_rows(t)
+        print(render_table(head, rows, args.md))
+        for i, p in enumerate(t.grammar.productions):
+            if i:
+                print(f"  r{i}: {p}")
+    for c in t.conflicts:
+        print(f"conflict in state {c.state} on {c.symbol!r} ({c.kind}: "
+              f"{' / '.join(str(a) for a in c.candidates)}) -> {c.reason}")
+    if args.input is None:
+        return 0
+    try:
+        tokens = _tokens_arg(g, args.input)
+    except CompileError as e:
+        print(e.format(args.input), file=sys.stderr)
+        return 1
+    from minilang.grammar.lr_parser import lr_parse
+    run = lr_parse(t, tokens)
+    rows = []
+    for st in run.steps:
+        syms = list(st.symbols)
+        if st.handle and st.handle[1]:                 # mark the handle: E + [T * F]
+            a, n = st.handle
+            syms[a] = "[" + syms[a]
+            syms[a + n - 1] += "]"
+        rows.append([" ".join(map(str, st.states)), " ".join(syms), " ".join(st.input), st.action])
+    print()
+    print(render_table(["Stack", "Symbols", "Input", "Action"], rows, args.md))
+    if not run.accepted:
+        print(file=sys.stderr)
+        print(run.error.format(args.input), file=sys.stderr)
+        return 1
+    print("\naccepted\n")
+    print(render_ascii(run.tree))
+    print("\nrightmost derivation (the reductions read backwards):")
+    print("    " + "\n⇒rm ".join(run.forms))
+    return 0
+
+
+def cmd_compare(args: argparse.Namespace) -> int:
+    """Top-down LL(1) and bottom-up SLR on the same expression (4.4 vs 4.6)."""
+    from minilang.errors import CompileError
+    from minilang.grammar import bottomup as bu
+    from minilang.grammar.grammar import load_grammar
+    from minilang.grammar.ll1 import build_ll1, input_text, ll1_parse
+
+    g_td, g_bu = load_grammar("expr_ll1"), load_grammar("expr")
+    try:
+        td = ll1_parse(build_ll1(g_td), _tokens_arg(g_td, args.expr))
+        _, bu_run = bu.parse(g_bu, "slr", _tokens_arg(g_bu, args.expr))
+    except CompileError as e:
+        print(e.format(args.expr), file=sys.stderr)
+        return 1
+    print("top-down, LL(1), grammar E → T E' ... : the tree grows from the root, "
+          "leftmost derivation")
+    print(render_table(["Stack", "Input", "Action"],
+                       [[" ".join(s.stack), input_text(td.tokens, s.pos), s.action]
+                        for s in td.steps], args.md))
+    print("\nbottom-up, SLR, grammar E → E + T ... : the tree grows from the leaves, "
+          "rightmost derivation in reverse")
+    print(render_table(["Stack", "Symbols", "Input", "Action"],
+                       [[" ".join(map(str, s.states)), " ".join(s.symbols), " ".join(s.input),
+                         s.action] for s in bu_run.steps], args.md))
+    print(f"\nLL(1): {len(td.steps)} moves, {'accepted' if td.accepted else 'rejected'} · "
+          f"SLR: {len(bu_run.steps)} moves, {'accepted' if bu_run.accepted else 'rejected'}")
+    return 0 if td.accepted and bu_run.accepted else 1
+
+
 def cmd_ui(args: argparse.Namespace) -> int:
     """Start the web interface: the React app (default) or the Streamlit one (--classic)."""
     import shutil
@@ -660,6 +766,22 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--trace", type=int, nargs="?", const=200, default=0, metavar="N",
                    help="show the first N executed instructions (default 200)")
     p.set_defaults(func=cmd_run)
+
+    p = sub.add_parser("bottomup", help="bottom-up LR parsing: SLR, CLR, LALR (4.5-4.8)")
+    p.add_argument("file", help="grammar file, or a name from grammars/")
+    p.add_argument("input", nargs="?", help="string to parse, e.g. 'id+id*id'")
+    p.add_argument("--method", choices=["slr", "clr", "lalr"], default="slr")
+    p.add_argument("--items", action="store_true", help="print the sets of items")
+    p.add_argument("--table", action="store_true", help="print the ACTION / GOTO table")
+    p.add_argument("--compare", action="store_true",
+                   help="states and conflicts of SLR, CLR and LALR for the grammar")
+    p.add_argument("--md", action="store_true", help="print tables as Markdown")
+    p.set_defaults(func=cmd_bottomup)
+
+    p = sub.add_parser("compare", help="LL(1) and SLR traces of the same expression")
+    p.add_argument("expr", help="e.g. 'id+id*id'")
+    p.add_argument("--md", action="store_true", help="print tables as Markdown")
+    p.set_defaults(func=cmd_compare)
 
     p = sub.add_parser("ui", help="open the web interface in the browser")
     p.add_argument("--port", type=int, default=8501)

@@ -90,7 +90,8 @@ with tab_expr:
             st.subheader("▶ Step through the 2.5 translator")
             st.caption("expr(), term() and factor() are called recursively. The print "
                        "actions write the postfix output one symbol at a time.")
-            k = st.slider("Step", 1, len(t.trace), len(t.trace), key="tr_step") - 1
+            k = (st.slider("Step", 1, len(t.trace), len(t.trace), key="tr_step") - 1
+                 if len(t.trace) > 1 else 0)
             s1, s2 = st.columns([1.3, 1], gap="large")
             with s1:
                 st.markdown(trace_html(t.trace, k), unsafe_allow_html=True)

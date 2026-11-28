@@ -20,6 +20,7 @@ from minilang import regex_tools as rt
 from minilang import translators as tr
 from minilang.diagrams import DIAGRAMS, diagram_for_path
 from minilang.errors import CompileError
+from minilang.grammar import bottomup as bu
 from minilang.grammar import derivation as dv
 from minilang.grammar import topdown as td
 from minilang.grammar import transforms as tf
@@ -534,6 +535,63 @@ def topdown_compare(req: TopDownRequest) -> list[dict]:
         rows.append({"method": label, "result": "accepted" if res.accepted else "rejected",
                      "steps": len(res.steps), "why": ""})
     return rows
+
+
+class BottomUpRequest(BaseModel):
+    text: str = Field(max_length=5000)
+    method: str = "slr"
+    input: str = Field(default="", max_length=300)
+
+
+@app.post("/api/bottomup")
+def bottomup(req: BottomUpRequest) -> dict:
+    if req.method not in bu.METHODS:
+        raise HTTPException(400, "method must be slr, clr or lalr")
+    try:
+        g = parse_grammar(req.text)
+    except CompileError as e:
+        return err(e)
+    t = bu.table(g, req.method)
+    out: dict = {
+        "grammar": grammar_json(g), "precedence": g.precedence_text(),
+        "productions": [str(p) for p in t.grammar.productions],
+        "states": t.states, "merged_from": t.merged_from,
+        "transitions": [{"from": i, "symbol": x, "to": j} for (i, x), j in t.transitions.items()],
+        "table": {"terminals": t.terminals, "nonterminals": t.nonterminals,
+                  "rows": [{"state": i,
+                            "action": [str(t.action[(i, a)]) if (i, a) in t.action else ""
+                                       for a in t.terminals],
+                            "goto": [t.goto.get((i, n)) for n in t.nonterminals]}
+                           for i in range(len(t.states))]},
+        "conflicts": [{"state": c.state, "symbol": c.symbol, "kind": c.kind,
+                       "candidates": [str(a) for a in c.candidates],
+                       "chosen": str(c.chosen) if c.chosen else None, "reason": c.reason,
+                       "by_precedence": c.by_precedence, "from_merge": c.from_merge}
+                      for c in t.conflicts],
+        "compare": [{"method": bu.METHODS[c.method], "states": c.states,
+                     "conflicts": c.conflicts, "by_default": c.by_default,
+                     "by_precedence": c.by_precedence, "from_merge": c.from_merge,
+                     "in_class": c.in_class} for c in bu.compare(g)],
+        "run": None,
+    }
+    if not req.input.strip():
+        return out
+    try:
+        tokens = tokenize_input(g, req.input)
+    except CompileError as e:
+        out.update(err(e))
+        return out
+    from minilang.grammar.lr_parser import lr_parse
+    r = lr_parse(t, tokens)
+    out["run"] = {
+        "accepted": r.accepted, "error": err_json(r.error) if r.error else None,
+        "forms": r.forms if r.accepted else [],
+        "steps": [{"states": s.states, "symbols": s.symbols, "input": s.input,
+                   "action": s.action, "kind": s.kind,
+                   "handle": list(s.handle) if s.handle else None,
+                   "forest": tree(Node("", s.forest))} for s in r.steps],
+    }
+    return out
 
 
 # ----------------------------------------------------------------------------- frontend

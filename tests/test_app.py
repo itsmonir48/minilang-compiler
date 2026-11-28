@@ -128,3 +128,9 @@ def test_parse_tree_page():
     at.text_input(key="pt_expr").set_value("a + * b").run()
     assert not at.exception
     assert at.error
+
+
+def test_lexer_page_single_token():
+    at = run("pages/1_Lexer.py")
+    at.text_area(key="lexer_src").set_value("x").run()
+    assert not at.exception

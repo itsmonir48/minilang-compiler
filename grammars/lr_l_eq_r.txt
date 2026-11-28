@@ -1,0 +1,4 @@
+# Grammar 4.49 (L-values and R-values): SLR has a shift/reduce conflict on '=', LALR and canonical LR do not.
+S -> L = R | R
+L -> * R | id
+R -> L

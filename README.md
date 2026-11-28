@@ -9,7 +9,7 @@ with step-by-step top-down and bottom-up parse traces.
 
 CIT 412 Compiler Design and Automata Theory Sessional.
 
-Status: Phase 5 (the whole MiniLang compiler: semantic check, three-address code, interpreter) done. See [ROADMAP.md](ROADMAP.md). Full explanation of the project: [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md).
+Status: Phase 6 (bottom-up LR parsing: SLR, canonical LR(1), LALR) done. See [ROADMAP.md](ROADMAP.md). Full explanation of the project: [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md).
 
 ## Setup
 
@@ -52,6 +52,10 @@ minilang derive ab_equal --language 4               # strings of L(G) up to leng
 minilang topdown backtrack cad --method backtrack   # try, fail, backtrack
 minilang topdown expr_ll1 'id+id*id'                # Stack | Input | Action
 minilang parsetree 'a + b * (c - 2)' --all         # parse tree, derivations, AST
+minilang bottomup expr 'id*id+id' --table          # SLR table and the shift-reduce trace (Fig. 4.38)
+minilang bottomup lr_l_eq_r --compare              # SLR conflict, LALR and LR(1) fine
+minilang bottomup lr1_cc 'cdd' --method lalr --items   # LALR states merged from LR(1)
+minilang compare 'id+id*id'                        # LL(1) and SLR traces side by side
 minilang parsetree '9-5+2' --dot tree.dot           # Graphviz file (add --png if dot is installed)
 make -C lex demo                                 # Flex programs (needs flex + gcc)
 python scripts/buffer_experiment.py              # writes docs/buffer_experiment.md

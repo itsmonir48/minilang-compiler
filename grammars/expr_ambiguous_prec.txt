@@ -1,0 +1,4 @@
+# Ambiguous expressions with precedence declarations (4.8.1): * binds tighter than +, both left-associative.
+%left +
+%left *
+E -> E + E | E * E | ( E ) | id

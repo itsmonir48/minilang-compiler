@@ -228,21 +228,22 @@ User gives an expression such as `a + b * (c - 2)`; the tool prints its **parse 
 - [x] CLI `semantic`, `tac [--quads]`, `run [--trace N]`; the **Compiler** page shows symbol tables, TAC, the output and a step-by-step execution
 
 ### Phase 6 — Bottom-up parsing (Ch 4.5–4.8) (5–6 days)
-- [ ] `lr0.py`: LR(0) items, CLOSURE, GOTO, canonical collection; SLR ACTION/GOTO with FOLLOW
-- [ ] `lr_parser.py`: one LR driver (shift / reduce / accept / error) used by SLR, CLR and LALR tables; it records each step, and `bottomup.py` prints them
-- [ ] Conflict report: shift/reduce and reduce/reduce with state + symbol
-- [ ] `lr1.py`: LR(1) items, canonical LR(1) table; LALR by merging same-core states; detect new reduce/reduce conflicts after merging
-- [ ] Comparison table: number of states and conflicts for SLR / CLR / LALR on the same grammars
-- [ ] `bottomup.py` — **Bottom-up parsing visualizer** (4.5–4.7), on an expression the user types:
+- [x] `lr0.py`: LR(0) items, CLOSURE, GOTO, canonical collection; SLR ACTION/GOTO with FOLLOW
+- [x] `lr_parser.py`: one LR driver (shift / reduce / accept / error) used by SLR, CLR and LALR tables; it records each step, and `bottomup.py` prints them
+- [x] Conflict report: shift/reduce and reduce/reduce with state + symbol
+- [x] `lr1.py`: LR(1) items, canonical LR(1) table; LALR by merging same-core states; detect new reduce/reduce conflicts after merging
+- [x] Comparison table: number of states and conflicts for SLR / CLR / LALR on the same grammars
+- [x] `bottomup.py` — **Bottom-up parsing visualizer** (4.5–4.7), on an expression the user types:
   - **Shift-reduce trace**: `Stack | Input | Action` with the **handle marked** at every reduce, e.g. `$ E + [T * F]  →  reduce T → T * F`
   - Parse tree **growing from the leaves up** to the start symbol, one step per reduce
   - **Rightmost derivation in reverse** printed from the reduce steps (shows why LR = "rightmost derivation in reverse")
   - Choose the table: `--method slr|clr|lalr` (same driver, different table)
   - When the table has a conflict, show the state, the symbol and both choices (shift/reduce or reduce/reduce), then the result after precedence rules (4.8)
   - Syntax error: show the state, the unexpected token and the expected tokens (the non-empty ACTION entries of that state)
-- [ ] `compare` command: LL(1) trace (root → leaves, leftmost derivation, grammar `E → T E'`) next to SLR trace (leaves → root, rightmost derivation in reverse, grammar `E → E + T`) for the same expression
-- [ ] Ambiguous grammars (4.8): `%left / %right` style precedence to resolve conflicts in `E → E+E | E*E | (E) | id`; dangling-else resolved by preferring shift
-- [ ] Tests on textbook grammars (4.1, 4.49, 4.55)
+- [x] `compare` command: LL(1) trace (root → leaves, leftmost derivation, grammar `E → T E'`) next to SLR trace (leaves → root, rightmost derivation in reverse, grammar `E → E + T`) for the same expression
+- [x] Ambiguous grammars (4.8): `%left / %right` style precedence to resolve conflicts in `E → E+E | E*E | (E) | id`; dangling-else resolved by preferring shift
+- [x] Tests on textbook grammars (4.1, 4.49, 4.55): Fig. 4.31 items, Fig. 4.37 table, Fig. 4.38 trace; 4.49 SLR conflict on '='; 4.55 has 10 LR(1) / 7 LALR states; the LALR merge conflict example; all three tables accept exactly L(G)
+- [x] Grammar files accept `%left / %right / %nonassoc`; CLI `bottomup GRAMMAR [INPUT] --method --items --table --compare` and `compare EXPR`; web page **Bottom-Up Parsing**
 
 ### Phase 7 — Yacc-style tools (Ch 4.9) (2 days)
 - [ ] `yacc_calc/calc.py` with **PLY**: desktop calculator, variables, parentheses, precedence, `error` token panic-mode recovery

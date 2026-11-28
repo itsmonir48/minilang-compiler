@@ -121,3 +121,17 @@ def test_compile_backend():
     assert bad["tac"] is None and bad["run"] is None
     crash = post("compile", {"source": "int x; x = 1 / 0;"})
     assert crash["run"]["error"]["message"] == "division by zero"
+
+
+def test_bottomup():
+    r = post("bottomup", {"text": "E -> E + T | T\nT -> T * F | F\nF -> ( E ) | id",
+                          "method": "slr", "input": "id*id+id"})
+    assert len(r["states"]) == 12 and r["conflicts"] == []
+    assert r["table"]["rows"][0]["action"][r["table"]["terminals"].index("id")] == "s5"
+    assert r["run"]["accepted"] and len(r["run"]["steps"]) == 14
+    assert r["run"]["steps"][2]["handle"] == [0, 1] and r["run"]["forms"][0] == "E"
+    assert r["run"]["steps"][-1]["forest"]["children"][0]["symbol"] == "E"
+    c = post("bottomup", {"text": "S -> L = R | R\nL -> * R | id\nR -> L", "method": "slr"})
+    assert c["conflicts"][0]["symbol"] == "=" and c["run"] is None
+    assert [x["states"] for x in c["compare"]] == [10, 14, 10]
+    assert post("bottomup", {"text": "E E -> x", "method": "slr"})["error"]["line"] == 1

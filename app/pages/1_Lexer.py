@@ -87,7 +87,8 @@ with tab_steps:
     if not real:
         st.info("No tokens.")
     else:
-        k = st.slider("Token", 1, len(real), 1, key="lexer_step") - 1
+        k = (st.slider("Token", 1, len(real), 1, key="lexer_step") - 1
+             if len(real) > 1 else 0)   # a slider needs min < max
         i = real[k]
         tok, path, snap = steps[i]
         st.markdown(

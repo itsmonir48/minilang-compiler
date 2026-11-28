@@ -39,7 +39,11 @@ class Production:
 
 
 class Grammar:
-    def __init__(self, productions: list[Production], start: str | None = None):
+    def __init__(self, productions: list[Production], start: str | None = None,
+                 precedence: dict[str, tuple[int, str]] | None = None):
+        # precedence: terminal → (level, "left" | "right" | "nonassoc"); higher level binds
+        # tighter (Yacc's %left / %right / %nonassoc, 4.8.1). Used only by LR tables.
+        self.precedence: dict[str, tuple[int, str]] = dict(precedence or {})
         if not productions:
             raise CompileError("grammar", "the grammar has no productions")
         self.productions: list[Production] = []
@@ -81,7 +85,15 @@ class Grammar:
     def augmented(self) -> "Grammar":
         """S' → S added in front (4.6.2)."""
         new = self.fresh_name(self.start)
-        return Grammar([Production(new, (self.start,))] + self.productions, new)
+        return Grammar([Production(new, (self.start,))] + self.productions, new,
+                       self.precedence)
+
+    def precedence_text(self) -> str:
+        """The %left / %right / %nonassoc lines, lowest precedence first."""
+        levels: dict[int, tuple[str, list[str]]] = {}
+        for t, (lvl, assoc) in self.precedence.items():
+            levels.setdefault(lvl, (assoc, []))[1].append(t)
+        return "\n".join(f"%{assoc} {' '.join(ts)}" for _, (assoc, ts) in sorted(levels.items()))
 
     # ------------------------------------------------------------------ text
     def rules(self) -> list[tuple[str, list[str]]]:
@@ -105,10 +117,27 @@ class Grammar:
     def parse(cls, text: str) -> "Grammar":
         prods: list[Production] = []
         head = None
+        precedence: dict[str, tuple[int, str]] = {}
+        prec_lines: dict[str, int] = {}
+        level = 0
         for lineno, line in enumerate(text.splitlines(), start=1):
             if not line.strip() or line.lstrip().startswith("#"):
                 continue
             stripped = line.strip()
+            if stripped.startswith("%"):
+                word, *syms = stripped.split()
+                assoc = word[1:]
+                if assoc not in ("left", "right", "nonassoc"):
+                    raise CompileError("grammar", f"unknown declaration {word!r} (use %left, "
+                                       "%right or %nonassoc)", lineno, line.index("%") + 1)
+                if not syms:
+                    raise CompileError("grammar", f"{word} needs at least one terminal",
+                                       lineno, line.index("%") + 1)
+                level += 1
+                for sym in syms:
+                    precedence[sym] = (level, assoc)
+                    prec_lines[sym] = lineno
+                continue
             if stripped.startswith("|"):
                 if head is None:
                     raise CompileError("grammar", "'|' with no rule before it", lineno,
@@ -134,7 +163,12 @@ class Grammar:
                 prods.append(Production(head, tuple(syms)))
         if not prods:
             raise CompileError("grammar", "the grammar has no rules")
-        return cls(prods)
+        g = cls(prods, precedence=precedence)
+        for sym, lineno in prec_lines.items():
+            if sym not in g.terminals:
+                raise CompileError("grammar", f"precedence given for {sym!r}, which is not a "
+                                   "terminal of the grammar", lineno, 1)
+        return g
 
     @classmethod
     def load(cls, path: str | Path) -> "Grammar":

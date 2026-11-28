@@ -59,7 +59,8 @@ order = st.segmented_control("Order", ["leftmost", "rightmost"], default="leftmo
                              required=True, key="pt_order")
 rightmost = order == "rightmost"
 lines = derivation_lines(r.tree, rightmost=rightmost)
-k = st.slider("Step", 0, len(lines) - 1, len(lines) - 1, key=f"pt_step_{order}")
+k = (st.slider("Step", 0, len(lines) - 1, len(lines) - 1, key=f"pt_step_{order}")
+     if len(lines) > 1 else 0)
 d1, d2 = st.columns([1, 1.2], gap="large")
 with d1:
     arrow = "⇒rm" if rightmost else "⇒lm"

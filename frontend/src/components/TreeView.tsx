@@ -25,9 +25,11 @@ function attrLines(n: TreeNode, show: boolean) {
  * - pending leaves (nonterminals not expanded yet) are dashed
  * - alignLeaves: put every leaf on the bottom row, like textbook parse trees
  */
-export function TreeView({ root, activePath, showAttrs = true, alignLeaves = true, minHeight = 220 }: {
+export function TreeView({ root, activePath, showAttrs = true, alignLeaves = true, minHeight = 220, hideRoot = false }: {
   root: TreeNode; activePath?: number[] | null; showAttrs?: boolean; alignLeaves?: boolean;
   minHeight?: number;
+  /** draw only the root's subtrees side by side (a forest, e.g. the stack of an LR parser) */
+  hideRoot?: boolean;
 }) {
   const layout = useMemo(() => {
     const maxDepth = (t: TreeNode): number => 1 + Math.max(-1, ...t.children.map(maxDepth));
@@ -52,20 +54,22 @@ export function TreeView({ root, activePath, showAttrs = true, alignLeaves = tru
     const dy = boxH + 30;
     const p = d3tree<Item>().nodeSize([1, dy]).separation((a, b) => (width(a) + width(b)) / 2 + 12)(h);
     const all = p.descendants();
-    const nodes = all.filter((n) => !n.data.placeholder);
+    const nodes = all.filter((n) => !n.data.placeholder && !(hideRoot && n.depth === 0));
     // draw each edge from a real node to its nearest real ancestor (skipping placeholders)
     // `joint`: the first node below the source; below it the edge drops straight down the
     // column that the placeholders reserved, so it never crosses another node
     const links = nodes.filter((n) => n.parent).map((n) => {
       let joint = n;
       while (joint.parent!.data.placeholder && joint.parent!.parent) joint = joint.parent!;
-      return { source: joint.parent!, target: n, jointY: joint.y };
-    });
+      return { source: joint.parent!, target: n, joint };
+    }).filter((l) => !(hideRoot && l.source.depth === 0));     // no edges to a hidden root
     const minX = Math.min(...nodes.map((n) => n.x - width(n) / 2));
     const maxX = Math.max(...nodes.map((n) => n.x + width(n) / 2));
-    const height = Math.max(...nodes.map((n) => n.y)) + boxH;
+    const top = nodes.length ? Math.min(...nodes.map((n) => n.y)) : 0;
+    for (const n of all) n.y -= top;                       // no empty row for a hidden root
+    const height = (nodes.length ? Math.max(...nodes.map((n) => n.y)) : 0) + boxH;
     return { nodes, links, minX, maxX, height, width, boxH };
-  }, [root, showAttrs, alignLeaves]);
+  }, [root, showAttrs, alignLeaves, hideRoot]);
 
   const activeKey = activePath ? ["r", ...activePath].join(".") : null;
   const pad = 16;
@@ -108,10 +112,11 @@ export function TreeView({ root, activePath, showAttrs = true, alignLeaves = tru
           <g transform={`translate(${pad - layout.minX}, ${pad})`}>
             {layout.links.map((l) => {
               const sy = l.source.y + layout.boxH - 6;
-              const my = (sy + l.jointY) / 2;
+              const jointY = l.joint.y;                  // read at draw time (after any shift)
+              const my = (sy + jointY) / 2;
               return (
                 <path key={l.target.data.key}
-                  d={`M${l.source.x},${sy} C${l.source.x},${my} ${l.target.x},${my} ${l.target.x},${l.jointY + 2} L${l.target.x},${l.target.y + 2}`}
+                  d={`M${l.source.x},${sy} C${l.source.x},${my} ${l.target.x},${my} ${l.target.x},${jointY + 2} L${l.target.x},${l.target.y + 2}`}
                   className="fill-none stroke-slate-300 transition-all duration-300 dark:stroke-slate-600" strokeWidth={1.3} />
               );
             })}

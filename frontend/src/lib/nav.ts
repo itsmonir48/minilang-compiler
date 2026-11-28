@@ -1,4 +1,4 @@
-import { ArrowDownNarrowWide, Braces, Cpu, LayoutDashboard, Network, Repeat2, Type, Workflow, type LucideIcon } from "lucide-react";
+import { ArrowDownNarrowWide, ArrowUpNarrowWide, Braces, Cpu, LayoutDashboard, Network, Repeat2, Type, Workflow, type LucideIcon } from "lucide-react";
 
 export interface NavItem { path: string; title: string; icon: LucideIcon; tag: string; text: string }
 
@@ -27,6 +27,8 @@ export const NAV: { group: string; items: NavItem[] }[] = [
       text: "Ambiguity, L(G), left recursion removal, left factoring, FIRST and FOLLOW, and the LL(1) table with its conflicts." },
     { path: "/top-down", title: "Top-Down Parsing", icon: ArrowDownNarrowWide, tag: "Syntax analysis",
       text: "Backtracking, predictive and table-driven LL(1) parsing, with the parse tree growing from the root down." },
+    { path: "/bottom-up", title: "Bottom-Up Parsing", icon: ArrowUpNarrowWide, tag: "Syntax analysis",
+      text: "SLR, canonical LR(1) and LALR: items, automaton, ACTION/GOTO table, conflicts and precedence, shift-reduce with the tree growing from the leaves." },
   ] },
 ];
 
