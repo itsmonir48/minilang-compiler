@@ -40,7 +40,7 @@ export default function ParseTree() {
 
   return (
     <>
-      <PageHeader eyebrow="Chapter 2 · Syntax-directed translation" title="Expression → Parse Tree"
+      <PageHeader eyebrow="Syntax-directed translation" title="Expression → Parse Tree"
         description="Type an expression and see its parse tree and syntax tree side by side, with the leftmost and rightmost derivations step by step."
         chips={["2.2 Parse trees", "2.8 Syntax trees", "4.2 Derivations"]} />
 

@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, FileCode2, Layers, Library } from "lucide-react";
+import { ArrowRight, FileCode2, Layers, Library } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Graphviz } from "../components/Graphviz";
 import { Card, Code } from "../components/ui";
@@ -8,8 +8,8 @@ import { PAGES } from "../lib/nav";
 
 // compiler stages and whether they are built yet (see ROADMAP.md)
 const STAGES: [string, string, boolean][] = [
-  ["Lexer", "Ch 3", true], ["Parser", "Ch 2.4 / 4", false], ["AST", "Ch 2.8", false],
-  ["Semantic check", "Ch 2.7", false], ["Three-address code", "Ch 2.8", false],
+  ["Lexer", "tokens", true], ["Parser", "syntax", false], ["AST", "syntax tree", false],
+  ["Semantic check", "scopes, types", false], ["Three-address code", "intermediate code", false],
   ["Run", "interpreter", false],
 ];
 
@@ -41,7 +41,6 @@ export default function Home() {
   const factorial = examples.data?.find((e) => e.name === "factorial")?.source ?? "";
   const stats = [
     { v: PAGES.length, l: "Interactive pages", icon: Layers },
-    { v: 3, l: "Textbook chapters", icon: BookOpen },
     { v: info.data?.grammars ?? "–", l: "Textbook grammars", icon: Library },
     { v: info.data?.examples ?? "–", l: "Example programs", icon: FileCode2 },
   ];
@@ -55,7 +54,7 @@ export default function Home() {
           <h1 className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">MiniLang Compiler Studio</h1>
           <p className="mt-4 max-w-3xl text-[16px] leading-relaxed text-slate-300">
             A compiler for a small C-like language, MiniLang, and a workbench that runs the
-            algorithms of Chapters 2–4 of the Dragon Book step by step: tokens, transition
+            compiler algorithms of the Dragon Book step by step: tokens, transition
             diagrams, translation schemes, parse trees, FIRST/FOLLOW, LL(1) tables and parser traces.
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
@@ -66,7 +65,7 @@ export default function Home() {
               Open the grammar workbench
             </Link>
           </div>
-          <div className="mt-9 grid grid-cols-2 gap-6 border-t border-white/15 pt-6 sm:grid-cols-4">
+          <div className="mt-9 grid grid-cols-2 gap-6 border-t border-white/15 pt-6 sm:grid-cols-3">
             {stats.map((s) => (
               <div key={s.l} className="flex items-center gap-3">
                 <s.icon className="h-5 w-5 text-brand-300" />

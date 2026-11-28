@@ -147,7 +147,7 @@ export default function Lexer() {
 
   return (
     <>
-      <PageHeader eyebrow="Chapter 3 · Lexical analysis" title="Lexical Analyzer"
+      <PageHeader eyebrow="Lexical analysis" title="Lexical Analyzer"
         description="Write MiniLang code and watch it become tokens: attributes, the name table, lexical errors, the transition-diagram path of each token and the buffer pair."
         chips={["3.1 Tokens and attributes", "3.2 Buffer pairs and sentinels", "3.4 Transition diagrams"]} />
 

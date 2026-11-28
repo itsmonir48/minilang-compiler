@@ -42,7 +42,7 @@ export default function TopDown() {
 
   return (
     <>
-      <PageHeader eyebrow="Chapter 4 · Syntax analysis" title="Top-Down Parsing"
+      <PageHeader eyebrow="Syntax analysis" title="Top-Down Parsing"
         description="Three top-down parsers on the same grammar and input, step by step. The parse tree grows from the root down, in leftmost-derivation order."
         chips={["4.4.1 Recursive descent", "4.4.1 Backtracking", "4.4.4 Table-driven LL(1)"]} />
 

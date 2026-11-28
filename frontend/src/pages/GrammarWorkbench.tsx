@@ -149,7 +149,7 @@ export default function GrammarWorkbench() {
 
   return (
     <>
-      <PageHeader eyebrow="Chapter 4 · Syntax analysis" title="Grammar Workbench"
+      <PageHeader eyebrow="Syntax analysis" title="Grammar Workbench"
         description="Load a textbook grammar or write your own, then analyse it: derivations and ambiguity, the language L(G), left recursion, left factoring, FIRST/FOLLOW and the LL(1) table."
         chips={["4.2 Derivations and ambiguity", "4.3 Writing a grammar", "4.4 FIRST, FOLLOW, LL(1)"]} />
       <div className="grid gap-5 xl:grid-cols-[1.1fr_1fr]">

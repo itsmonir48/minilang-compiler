@@ -9,7 +9,7 @@ from ui_common import (page_header, LEGEND, buffer_html, errors_block, highlight
                        source_editor, valid_cells)
 
 setup_page("Lexer")
-page_header('Chapter 3 · Lexical analysis',
+page_header('Lexical analysis',
             'Lexical Analyzer',
             'Write MiniLang code and watch it become tokens: attributes, the name table, lexical errors, the transition-diagram path of each token and the buffer pair.',
             ['3.1 Tokens and attributes', '3.2 Buffer pairs and sentinels', '3.4 Transition diagrams'])

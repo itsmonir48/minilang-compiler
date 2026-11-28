@@ -10,9 +10,9 @@ from minilang.tree import to_dot
 from ui_common import setup_page, page_header
 
 setup_page("Translators")
-page_header('Chapter 2 · Syntax-directed translation',
+page_header('Syntax-directed translation',
             'Syntax-Directed Translators',
-            'Translate between infix, postfix and prefix with annotated parse trees, step through the 2.5 translator, and try the small grammars of Chapter 2.',
+            'Translate between infix, postfix and prefix with annotated parse trees, step through the 2.5 translator, and try small grammars such as binary numbers divisible by 3.',
             ['2.2 Syntax definition', '2.3 Translation schemes', '2.5 Infix → postfix'])
 
 

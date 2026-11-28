@@ -117,7 +117,7 @@ export default function StringsRegex() {
   const [tab, setTab] = useState<"terms" | "regex">("terms");
   return (
     <>
-      <PageHeader eyebrow="Chapter 3 · Lexical analysis" title="Strings and Regular Definitions"
+      <PageHeader eyebrow="Lexical analysis" title="Strings and Regular Definitions"
         description="Prefixes, suffixes, substrings and subsequences of a string, and the regular definitions of the lab sheet."
         chips={["3.3.1 Strings and languages", "3.3.4 Regular definitions"]} />
       <Tabs value={tab} onChange={setTab} tabs={[{ id: "terms", label: "String terms" }, { id: "regex", label: "Regular definitions" }]} />

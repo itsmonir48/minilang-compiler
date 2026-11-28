@@ -239,8 +239,8 @@ export default function Translators() {
   const [tab, setTab] = useStored<"notations" | "roman" | "checkers">("tr:tab", "notations");
   return (
     <>
-      <PageHeader eyebrow="Chapter 2 · Syntax-directed translation" title="Syntax-Directed Translators"
-        description="Translate between infix, postfix and prefix with annotated parse trees, step through the 2.5 translator, and try the small grammars of Chapter 2."
+      <PageHeader eyebrow="Syntax-directed translation" title="Syntax-Directed Translators"
+        description="Translate between infix, postfix and prefix with annotated parse trees, step through the 2.5 translator, and try small grammars such as binary numbers divisible by 3."
         chips={["2.2 Syntax definition", "2.3 Translation schemes", "2.5 Infix → postfix"]} />
       <Tabs value={tab} onChange={setTab} tabs={[
         { id: "notations", label: "Infix · postfix · prefix" }, { id: "roman", label: "Roman numerals" },

@@ -6,7 +6,7 @@ from minilang import regex_tools as rt
 from ui_common import setup_page, page_header
 
 setup_page("Strings & Regex")
-page_header('Chapter 3 · Lexical analysis',
+page_header('Lexical analysis',
             'Strings and Regular Definitions',
             'Prefixes, suffixes, substrings and subsequences of a string, and the regular definitions of the lab sheet.',
             ['3.3.1 Strings and languages', '3.3.4 Regular definitions'])

@@ -12,7 +12,7 @@ from minilang.tree import to_dot
 from ui_common import grammar_editor, ll1_table_html, setup_page, page_header
 
 setup_page("Grammar Workbench")
-page_header('Chapter 4 · Syntax analysis',
+page_header('Syntax analysis',
             'Grammar Workbench',
             'Load or write a grammar and analyse it: derivations and ambiguity, the language L(G), left recursion, left factoring, FIRST/FOLLOW and the LL(1) table.',
             ['4.2 Derivations and ambiguity', '4.3 Writing a grammar', '4.4 FIRST, FOLLOW, LL(1)'])

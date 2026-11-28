@@ -9,7 +9,7 @@ from minilang.tree import Node, to_dot
 from ui_common import setup_page, page_header
 
 setup_page("Parse Tree")
-page_header('Chapter 2 · Syntax-directed translation',
+page_header('Syntax-directed translation',
             'Expression → Parse Tree',
             'Type an expression and see its parse tree and syntax tree side by side, with the leftmost and rightmost derivations step by step.',
             ['2.2 Parse trees', '2.8 Syntax trees', '4.2 Derivations'])
