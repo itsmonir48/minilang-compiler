@@ -1,9 +1,11 @@
+import { ChevronDown } from "lucide-react";
 import { api } from "../lib/api";
 import { useRequest } from "../lib/hooks";
 import { CodeEditor } from "./CodeEditor";
-import { Label, cx } from "./ui";
+import { Label, inputClass } from "./ui";
 
-/** Grammar picker (textbook grammars) + a free editor; the text is always editable. */
+/** Grammar picker (textbook grammars, as a compact dropdown) + a free editor; the text is
+ * always editable, and editing it makes it "your own grammar". */
 export function GrammarInput({ name, text, onPick, onChange }: {
   name: string | null; text: string; onPick: (name: string, text: string) => void;
   onChange: (text: string) => void;
@@ -13,23 +15,25 @@ export function GrammarInput({ name, text, onPick, onChange }: {
   return (
     <div className="space-y-3">
       <div>
-        <Label>Textbook grammars</Label>
-        <div className="flex flex-wrap gap-1.5">
-          {files.data?.map((f) => (
-            <button key={f.name} title={f.description} onClick={() => onPick(f.name, f.text)}
-              className={cx("rounded-md border px-2 py-0.5 font-mono text-xs transition",
-                f.name === name
-                  ? "border-brand-500 bg-brand-600 text-white"
-                  : "border-slate-200 bg-white text-slate-600 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-brand-900/40")}>
-              {f.name}
-            </button>
-          ))}
+        <Label>Grammar</Label>
+        <div className="relative">
+          <select className={`${inputClass} appearance-none pr-9 font-mono`} value={name ?? ""}
+            onChange={(e) => {
+              const f = files.data?.find((g) => g.name === e.target.value);
+              if (f) onPick(f.name, f.text);
+            }}>
+            {name === null && <option value="">your own grammar (edited)</option>}
+            {files.data?.map((f) => <option key={f.name} value={f.name}>{f.name}</option>)}
+          </select>
+          <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
         </div>
-        <p className="mt-2 min-h-5 text-xs text-slate-500">{current?.description ?? (name === null ? "Your own grammar." : "")}</p>
+        <p className="mt-1.5 min-h-5 text-xs leading-relaxed text-slate-500">
+          {current?.description ?? (name === null ? "Your own grammar: pick a textbook grammar above to start again." : "")}
+        </p>
       </div>
       <div>
-        <Label hint={<>use <code>-&gt;</code>, <code>|</code> and <code>ε</code> (or <code>eps</code>)</>}>Grammar</Label>
-        <CodeEditor mode="grammar" value={text} onChange={onChange} height="180px" />
+        <Label hint={<>use <code>-&gt;</code>, <code>|</code> and <code>ε</code> (or <code>eps</code>)</>}>Rules</Label>
+        <CodeEditor mode="grammar" value={text} onChange={onChange} height="170px" />
       </div>
     </div>
   );

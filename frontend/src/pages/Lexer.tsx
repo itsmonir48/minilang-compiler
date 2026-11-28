@@ -2,7 +2,8 @@ import { useMemo, useState } from "react";
 import { CodeEditor } from "../components/CodeEditor";
 import { Graphviz } from "../components/Graphviz";
 import { StepPlayer } from "../components/StepPlayer";
-import { Alert, Card, ErrorBox, Label, Loading, Metric, PageHeader, Pill, Presets, Table, Tabs, cx, inputClass } from "../components/ui";
+import { Alert, Card, ErrorBox, Label, Loading, PageHeader, Panel, Pill, Presets, StatStrip, Table, Tabs, cx, inputClass } from "../components/ui";
+import { Workspace } from "../components/Workspace";
 import { api, type ApiError, type BufferSnap, type Diagram, type Token } from "../lib/api";
 import { useDarkMode, useDebounced, useRequest, useStored } from "../lib/hooks";
 
@@ -151,41 +152,33 @@ export default function Lexer() {
         description="Write MiniLang code and watch it become tokens: attributes, the name table, lexical errors, the transition-diagram path of each token and the buffer pair."
         chips={["3.1 Tokens and attributes", "3.2 Buffer pairs and sentinels", "3.4 Transition diagrams"]} />
 
-      <div className="grid gap-6 [&>*]:min-w-0 xl:grid-cols-2">
-        <Card title="Source code" subtitle="Type freely, or load an example to start from.">
+      <Workspace id="lexer" side={
+        <Card title="Source code" subtitle="Type freely, or load an example.">
           <div className="space-y-4">
             {examples.data && <Presets items={examples.data.map((e) => ({ label: e.name, value: e.source }))}
               onPick={(v) => { setSource(v); setK(0); }} />}
-            <CodeEditor value={source} onChange={(v) => { setSource(v); setK(0); }} height="300px" />
-            <label className="block max-w-xs">
+            <CodeEditor value={source} onChange={(v) => { setSource(v); setK(0); }} height="calc(100vh - 470px)" />
+            <label className="block">
               <Label hint="each half holds N characters">Buffer half size N</Label>
               <input type="number" min={1} max={8192} value={n} className={inputClass}
                 onChange={(e) => setN(Number(e.target.value))} />
             </label>
           </div>
+        </Card>}>
+        <Card>
+          {data ? <StatStrip items={[
+            { label: "Tokens", value: tokens.length - 1 }, { label: "Names", value: data.names.length },
+            { label: "Errors", value: data.errors.length, tone: data.errors.length ? "bad" : "good" },
+            { label: "Half reloads", value: data.reloads }, { label: "Half size N", value: nn }]} /> : <Loading lines={2} />}
         </Card>
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Metric label="Tokens" value={data ? tokens.length - 1 : "–"} />
-            <Metric label="Names" value={data?.names.length ?? "–"} />
-            <Metric label="Errors" value={data?.errors.length ?? "–"} tone={data && data.errors.length ? "bad" : "default"} />
-            <Metric label="Half reloads" value={data?.reloads ?? "–"} />
-          </div>
-          <Card title="Tokens in the source" padded>
-            {data ? <HighlightedSource source={src} tokens={tokens} errors={data.errors} /> : <Loading />}
-            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs">
-              {LEGEND.map((l) => <span key={l} className={`tk-${l}`}>{l}</span>)}
-            </div>
-          </Card>
-        </div>
-      </div>
 
-      <div className="mt-8">
+      <div>
         <Tabs<Tab> value={tab} onChange={setTab} tabs={[
           { id: "steps", label: "Step through" }, { id: "tokens", label: "Token table" },
           { id: "names", label: "Name table" }, { id: "errors", label: `Errors${data?.errors.length ? ` (${data.errors.length})` : ""}` },
           { id: "diagrams", label: "Transition diagrams" },
         ]} />
+        <Panel id={tab}>
 
         {tab === "steps" && (real.length === 0 ? <Alert tone="info">No tokens yet. Type some code above.</Alert> : step && (
           <div className="space-y-5">
@@ -199,6 +192,9 @@ export default function Lexer() {
             <div className="grid gap-5 [&>*]:min-w-0 xl:grid-cols-2">
               <Card title="Source" subtitle="the current token is outlined">
                 <HighlightedSource source={src} tokens={tokens} errors={data!.errors} selected={stepIndex} />
+                <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+                  {LEGEND.map((l) => <span key={l} className={`tk-${l}`}>{l}</span>)}
+                </div>
               </Card>
               <Card title={step.diagram && diagrams.data ? diagrams.data[step.diagram].title : "Single-character token"}
                 subtitle={step.diagram ? <>State path: {step.path.map((s, i) => <span key={i}>{i > 0 && " → "}<code className="font-mono">{s.replace(/^r/, "")}</code></span>)}</> : "recognized directly, no lookahead needed"}>
@@ -237,7 +233,9 @@ export default function Lexer() {
             <p className="text-sm text-slate-500">A state marked * retracts the forward pointer by one character: the last character read is not part of the lexeme.</p>
           </div>
         )}
+        </Panel>
       </div>
+      </Workspace>
     </>
   );
 }

@@ -5,6 +5,7 @@ import { StepPlayer } from "../components/StepPlayer";
 import { Trace } from "../components/Trace";
 import { TreeView } from "../components/TreeView";
 import { Alert, Card, Code, ErrorBox, Loading, PageHeader, Pill, Segmented, Table, TextInput } from "../components/ui";
+import { Workspace } from "../components/Workspace";
 import { api } from "../lib/api";
 import { SAMPLE_INPUT } from "../lib/grammars";
 import { useDebounced, useRequest, useStored } from "../lib/hooks";
@@ -46,9 +47,7 @@ export default function TopDown() {
         description="Three top-down parsers on the same grammar and input, step by step. The parse tree grows from the root down, in leftmost-derivation order."
         chips={["4.4.1 Recursive descent", "4.4.1 Backtracking", "4.4.4 Table-driven LL(1)"]} />
 
-      <div className="grid gap-5 [&>*]:min-w-0 xl:grid-cols-[1.1fr_1fr]">
-        <Card><GrammarInput name={name} text={text}
-          onPick={(n, t) => { setName(n); setText(t); reset(); }} onChange={(t) => { setText(t); setName(null); reset(); }} /></Card>
+      <Workspace id="topdown" side={<>
         <Card>
           <div className="space-y-4">
             <Segmented label="Method" value={method} onChange={(m) => { setMethod(m); reset(); }} options={METHODS} />
@@ -75,10 +74,14 @@ export default function TopDown() {
               : <>{data.error && <ErrorBox error={data.error} source={di} />}</>)}
           </div>
         </Card>
-      </div>
+        <Card><GrammarInput name={name} text={text}
+          onPick={(n, t) => { setName(n); setText(t); reset(); }} onChange={(t) => { setText(t); setName(null); reset(); }} /></Card>
+      </>}>
 
-      {loading && !data ? <Loading /> : step && (
-        <div className="mt-8 space-y-5">
+      {loading && !data ? <Loading lines={6} /> : !step ? (
+        <Alert tone="info" title="Nothing to show yet">Choose a grammar and type an input string on the left.</Alert>
+      ) : (
+        <div className="space-y-5">
           <StepPlayer count={steps.length} value={cur} onChange={setK} />
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <span className="text-slate-500">Step {cur + 1}:</span>
@@ -86,7 +89,7 @@ export default function TopDown() {
             {step.stack && <><span className="ml-3 text-slate-500">stack</span><Pill>{step.stack.join(" ")}</Pill></>}
             <span className="ml-3 text-slate-500">input</span><Pill tone="brand">{step.input}</Pill>
           </div>
-          <div className="grid gap-5 [&>*]:min-w-0 xl:grid-cols-[1.25fr_1fr]">
+          <div className="grid gap-5 [&>*]:min-w-0 2xl:grid-cols-[1.25fr_1fr]">
             <Card title="Parse tree" subtitle="orange: the node of this step · dashed: not expanded yet · blue: terminals">
               <TreeView root={step.tree} activePath={step.active} showAttrs={false} minHeight={320} />
             </Card>
@@ -103,7 +106,7 @@ export default function TopDown() {
       )}
 
       {cmp.data && cmp.data.length > 0 && (
-        <Card className="mt-6" title="Compare the three methods" subtitle="same grammar (transformed when needed) and the same input">
+        <Card title="Compare the three methods" subtitle="same grammar (transformed when needed) and the same input">
           <Table head={["Method", "Result", "Steps", "Note"]} rows={cmp.data.map((r) => [
             <b>{r.method}</b>,
             <Pill tone={r.result === "accepted" ? "green" : r.result === "rejected" ? "red" : "amber"}>{r.result}</Pill>,
@@ -112,8 +115,9 @@ export default function TopDown() {
         </Card>
       )}
       {data?.grammar && data.refusal && useFixed && data.refusal.suggestion_ok && (
-        <Card className="mt-6" title="Grammar used"><Code>{data.grammar.text}</Code></Card>
+        <Card title="Grammar used"><Code>{data.grammar.text}</Code></Card>
       )}
+      </Workspace>
     </>
   );
 }

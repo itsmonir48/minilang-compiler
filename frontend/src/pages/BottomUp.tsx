@@ -4,7 +4,8 @@ import { Graphviz } from "../components/Graphviz";
 import { StepPlayer } from "../components/StepPlayer";
 import { Trace } from "../components/Trace";
 import { TreeView } from "../components/TreeView";
-import { Alert, Card, ErrorBox, Loading, PageHeader, Pill, Presets, Segmented, Table, Tabs, TextInput, cx } from "../components/ui";
+import { Alert, Card, ErrorBox, Loading, PageHeader, Panel, Pill, Presets, Segmented, StatStrip, Table, Tabs, TextInput, cx } from "../components/ui";
+import { Workspace } from "../components/Workspace";
 import { api, type BottomUpResult } from "../lib/api";
 import { SAMPLE_INPUT } from "../lib/grammars";
 import { useDarkMode, useDebounced, useRequest, useStored } from "../lib/hooks";
@@ -55,7 +56,7 @@ function ParseView({ d }: { d: BottomUpResult }) {
         <span className="flex flex-wrap gap-1">{step.symbols.length ? symbolsWithHandle(step.symbols, step.handle, step.kind === "reduce") : <span className="text-slate-400">(empty)</span>}</span>
         <span className="ml-3 text-slate-500">input</span><Pill tone="brand">{step.input.join(" ")}</Pill>
       </div>
-      <div className="grid gap-5 [&>*]:min-w-0 xl:grid-cols-[1fr_1.2fr]">
+      <div className="grid gap-5 [&>*]:min-w-0 2xl:grid-cols-[1fr_1.2fr]">
         <Card title="Trees on the stack" subtitle="after this move · every reduce puts the handle under a new node, so the tree grows from the leaves up">
           {step.forest.children.length
             ? <TreeView root={step.forest} hideRoot showAttrs={false} minHeight={260} />
@@ -244,21 +245,13 @@ export default function BottomUp() {
         description="One shift-reduce parser, three tables: SLR, canonical LR(1) and LALR. See the sets of items, the automaton, the ACTION/GOTO table with its conflicts, and the parse tree growing from the leaves up."
         chips={["4.5 Shift-reduce, handles", "4.6 LR(0) items, SLR", "4.7 LR(1), LALR", "4.8 Precedence, dangling else"]} />
 
-      <div className="grid gap-5 [&>*]:min-w-0 xl:grid-cols-[1.1fr_1fr]">
-        <Card><GrammarInput name={name} text={text} onPick={(n, t) => { setName(n); setText(t); }} onChange={(t) => { setText(t); setName(null); }} />
-          <p className="mt-3 text-xs text-slate-500">Precedence lines are allowed, as in Yacc: <code>%left + -</code>, <code>%right ^</code>, <code>%nonassoc &lt;</code> (later lines bind tighter).</p>
-        </Card>
+      <Workspace id="bottomup" side={<>
         <Card>
           <div className="space-y-4">
             <Segmented label="Table" value={method} onChange={setMethod} options={METHODS} />
             <TextInput label="Input string" hint="terminals may be written without blanks" value={input}
               onChange={(v) => setInputs({ ...inputs, [key]: v })} placeholder="e.g. id+id*id" />
             {!data ? <Loading /> : grammarError ? <ErrorBox error={data.error!} source={dt} /> : (<>
-              <div className="grid grid-cols-3 gap-3 text-center">
-                <div className="rounded-lg bg-slate-50 py-2 dark:bg-slate-800/60"><div className="text-xs text-slate-500">States</div><div className="text-xl font-bold">{data.states.length}</div></div>
-                <div className="rounded-lg bg-slate-50 py-2 dark:bg-slate-800/60"><div className="text-xs text-slate-500">Conflicts</div><div className={cx("text-xl font-bold", data.conflicts.length ? "text-red-600" : "text-emerald-600")}>{data.conflicts.length}</div></div>
-                <div className="rounded-lg bg-slate-50 py-2 dark:bg-slate-800/60"><div className="text-xs text-slate-500">Moves</div><div className="text-xl font-bold">{data.run?.steps.length ?? "–"}</div></div>
-              </div>
               {data.error && <ErrorBox error={data.error} source={di} />}
               {data.run && (data.run.accepted
                 ? <Alert tone="success" title={`Accepted in ${data.run.steps.length} moves.`} />
@@ -269,21 +262,35 @@ export default function BottomUp() {
             </>)}
           </div>
         </Card>
-      </div>
-
-      {data && !grammarError && (
-        <div className="mt-8">
+        <Card><GrammarInput name={name} text={text} onPick={(n, t) => { setName(n); setText(t); }} onChange={(t) => { setText(t); setName(null); }} />
+          <p className="mt-3 text-xs text-slate-500">Precedence lines are allowed, as in Yacc: <code>%left + -</code>, <code>%right ^</code>, <code>%nonassoc &lt;</code> (later lines bind tighter).</p>
+        </Card>
+      </>}>
+      {data && !grammarError ? (<>
+        <Card>
+          <StatStrip items={[
+            { label: "Table", value: METHODS.find((m) => m.id === method)!.label },
+            { label: "States", value: data.states.length },
+            { label: "Conflicts", value: data.conflicts.length, tone: data.conflicts.length ? "bad" : "good" },
+            { label: "Moves", value: data.run?.steps.length ?? "–" },
+            { label: "Result", value: !data.run ? "–" : data.run.accepted ? "accepted" : "rejected",
+              tone: !data.run ? "default" : data.run.accepted ? "good" : "bad" }]} />
+        </Card>
+        <div>
           <Tabs<Tab> value={tab} onChange={setTab} tabs={[
-            { id: "parse", label: "Shift-reduce" }, { id: "items", label: "Items & automaton" },
-            { id: "table", label: `ACTION / GOTO${data.conflicts.length ? ` (${data.conflicts.length} conflicts)` : ""}` },
-            { id: "compare", label: "SLR vs CLR vs LALR" }, { id: "vs", label: "Top-down vs bottom-up" }]} />
+            { id: "parse", label: "Shift-reduce" }, { id: "items", label: "Items" },
+            { id: "table", label: `ACTION / GOTO${data.conflicts.length ? ` (${data.conflicts.length})` : ""}` },
+            { id: "compare", label: "SLR · CLR · LALR" }, { id: "vs", label: "LL vs LR" }]} />
+          <Panel id={tab}>
           {tab === "parse" && (data.run ? <ParseView key={`${dt}|${method}|${di}`} d={data} /> : <Alert tone="info" title="Type an input string to see the shift-reduce moves." />)}
           {tab === "items" && <ItemsView d={data} />}
           {tab === "table" && <TableView d={data} />}
           {tab === "compare" && <CompareView d={data} />}
           {tab === "vs" && <TopVsBottom />}
+          </Panel>
         </div>
-      )}
+      </>) : <Loading lines={6} />}
+      </Workspace>
     </>
   );
 }

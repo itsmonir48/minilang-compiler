@@ -1,4 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+
+// number of requests in flight (the progress bar under the header shows while > 0)
+let inFlight = 0;
+const listeners = new Set<() => void>();
+const notify = () => listeners.forEach((l) => l());
+export function useBusy(): boolean {
+  return useSyncExternalStore(
+    (l) => { listeners.add(l); return () => listeners.delete(l); },
+    () => inFlight > 0);
+}
 
 /** `value`, but only after it has stopped changing for `ms` milliseconds. */
 export function useDebounced<T>(value: T, ms = 300): T {
@@ -19,10 +29,11 @@ export function useRequest<T>(fn: () => Promise<T>, deps: unknown[]) {
   useEffect(() => {
     const my = ++seq.current;
     setLoading(true);
+    inFlight++; notify();
     fn().then(
       (d) => { if (my === seq.current) { setData(d); setFailure(null); setLoading(false); } },
       (e: Error) => { if (my === seq.current) { setFailure(e.message); setLoading(false); } },
-    );
+    ).finally(() => { inFlight--; notify(); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
   return { data, loading, failure };

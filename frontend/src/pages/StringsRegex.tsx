@@ -1,6 +1,6 @@
 import { CheckCircle2, XCircle } from "lucide-react";
 import { useState } from "react";
-import { Alert, Card, Code, Label, Loading, PageHeader, Presets, Table, Tabs, TextInput, inputClass } from "../components/ui";
+import { Alert, Card, Code, Label, Loading, PageHeader, Panel, Presets, Table, Tabs, TextInput, inputClass } from "../components/ui";
 import { api } from "../lib/api";
 import { useDebounced, useRequest, useStored } from "../lib/hooks";
 
@@ -121,7 +121,7 @@ export default function StringsRegex() {
         description="Prefixes, suffixes, substrings and subsequences of a string, and the regular definitions of the lab sheet."
         chips={["3.3.1 Strings and languages", "3.3.4 Regular definitions"]} />
       <Tabs value={tab} onChange={setTab} tabs={[{ id: "terms", label: "String terms" }, { id: "regex", label: "Regular definitions" }]} />
-      {tab === "terms" ? <StringTerms /> : <RegularDefinitions />}
+      <Panel id={tab}>{tab === "terms" ? <StringTerms /> : <RegularDefinitions />}</Panel>
     </>
   );
 }

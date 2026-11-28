@@ -2,7 +2,7 @@ import { useState } from "react";
 import { StepPlayer } from "../components/StepPlayer";
 import { Trace } from "../components/Trace";
 import { TreeView } from "../components/TreeView";
-import { Alert, Card, Code, ErrorBox, Label, Loading, Metric, PageHeader, Presets, Segmented, Table, Tabs, TextInput } from "../components/ui";
+import { Alert, Card, Code, ErrorBox, Label, Loading, Metric, PageHeader, Panel, Presets, Segmented, Table, Tabs, TextInput } from "../components/ui";
 import { api, isError, type CheckResult } from "../lib/api";
 import { useDebounced, useRequest, useStored } from "../lib/hooks";
 
@@ -245,7 +245,7 @@ export default function Translators() {
       <Tabs value={tab} onChange={setTab} tabs={[
         { id: "notations", label: "Infix · postfix · prefix" }, { id: "roman", label: "Roman numerals" },
         { id: "checkers", label: "Grammar checkers" }]} />
-      {tab === "notations" ? <Notations /> : tab === "roman" ? <Roman /> : <Checkers />}
+      <Panel id={tab}>{tab === "notations" ? <Notations /> : tab === "roman" ? <Roman /> : <Checkers />}</Panel>
     </>
   );
 }

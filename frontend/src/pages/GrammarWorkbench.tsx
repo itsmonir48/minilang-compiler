@@ -2,7 +2,8 @@ import { useState } from "react";
 import { GrammarInput } from "../components/GrammarInput";
 import { LL1Table } from "../components/LL1Table";
 import { TreeView } from "../components/TreeView";
-import { Alert, Card, Code, ErrorBox, Label, Loading, Metric, PageHeader, Pill, Segmented, Table, Tabs, TextInput } from "../components/ui";
+import { Alert, Card, Code, ErrorBox, Label, Loading, PageHeader, Panel, Pill, Segmented, StatStrip, Table, Tabs, TextInput } from "../components/ui";
+import { Workspace } from "../components/Workspace";
 import { api, isError, type Analysis } from "../lib/api";
 import { SAMPLE_INPUT } from "../lib/grammars";
 import { useDebounced, useRequest, useStored } from "../lib/hooks";
@@ -74,7 +75,7 @@ function LeftRecursion({ a }: { a: Analysis }) {
         ? <Alert tone="warning" title="Left-recursive nonterminals">{rec.map(([k, c]) => `${k} (${[c[0], ...c.slice(1).map((x) => `${x} …`)].join(" ⇒ ")})`).join(", ")}</Alert>
         : <Alert tone="success" title="No left recursion (immediate or indirect)." />}
       <Segmented value={mode} onChange={setMode} options={[{ id: "general", label: "Algorithm 4.19 (general)" }, { id: "immediate", label: "Immediate only" }]} />
-      <div className="grid gap-5 [&>*]:min-w-0 xl:grid-cols-2">
+      <div className="grid gap-5 [&>*]:min-w-0 2xl:grid-cols-2">
         <Card title="Steps"><Code className="text-[12px] leading-5">{r.steps.join("\n")}</Code></Card>
         <Card title="Result"><Code>{r.grammar}</Code>
           {r.still.length > 0 && <div className="mt-3"><Alert tone="error">Still left-recursive: {r.still.join(", ")}. Immediate removal does not handle indirect recursion; use Algorithm 4.19.</Alert></div>}
@@ -88,7 +89,7 @@ function Factoring({ a }: { a: Analysis }) {
   const f = a.left_factor;
   return (
     <div className="space-y-5">
-      <div className="grid gap-5 [&>*]:min-w-0 xl:grid-cols-2">
+      <div className="grid gap-5 [&>*]:min-w-0 2xl:grid-cols-2">
         <Card title="Steps (Algorithm 4.21)"><Code className="text-[12px] leading-5">{f.steps.join("\n")}</Code></Card>
         <Card title="Result"><Code>{f.grammar}</Code></Card>
       </div>
@@ -111,7 +112,7 @@ function Sets({ a }: { a: Analysis }) {
         {show ? "Hide" : "Show"} how the sets grow (FIRST: {a.first_passes.length} passes, FOLLOW: {a.follow_passes.length})
       </button>
       {show && (
-        <div className="grid gap-5 [&>*]:min-w-0 xl:grid-cols-2">
+        <div className="grid gap-5 [&>*]:min-w-0 2xl:grid-cols-2">
           {([["FIRST", a.first_passes], ["FOLLOW", a.follow_passes]] as const).map(([t, ps]) => (
             <Card key={t} title={t} subtitle="the last pass changes nothing">
               <Table mono head={["Pass", ...nts]} rows={ps.map((p, i) => [i + 1, ...nts.map((n) => set(p[n]))])} />
@@ -152,44 +153,45 @@ export default function GrammarWorkbench() {
       <PageHeader eyebrow="Syntax analysis" title="Grammar Workbench"
         description="Load a textbook grammar or write your own, then analyse it: derivations and ambiguity, the language L(G), left recursion, left factoring, FIRST/FOLLOW and the LL(1) table."
         chips={["4.2 Derivations and ambiguity", "4.3 Writing a grammar", "4.4 FIRST, FOLLOW, LL(1)"]} />
-      <div className="grid gap-5 [&>*]:min-w-0 xl:grid-cols-[1.1fr_1fr]">
+      <Workspace id="workbench" side={<>
         <Card><GrammarInput name={name} text={text} onPick={(n, t) => { setName(n); setText(t); }}
           onChange={(t) => { setText(t); setName(null); }} /></Card>
-        <div className="space-y-4">
-          {data && isError(data) ? <ErrorBox error={data.error} source={dt} /> : !a ? <Loading /> : (<>
-            <div className="grid grid-cols-3 gap-3">
-              <Metric label="Nonterminals" value={a.grammar.nonterminals.length} />
-              <Metric label="Terminals" value={a.grammar.terminals.length} />
-              <Metric label="Productions" value={a.grammar.productions.length} />
-              <Metric label="Left-recursive" value={Object.keys(a.left_recursive).length ? "yes" : "no"} tone={Object.keys(a.left_recursive).length ? "bad" : "good"} />
-              <Metric label="LL(1)" value={a.ll1.conflicts.length ? "no" : "yes"} tone={a.ll1.conflicts.length ? "bad" : "good"} />
-              <Metric label="Start" value={<span className="font-mono">{a.grammar.start}</span>} />
-            </div>
-            <Card title="Productions" padded={false}>
-              <ol className="divide-y divide-slate-100 font-mono text-[13px] dark:divide-slate-800">
-                {a.grammar.productions.map((p, i) => (
-                  <li key={i} className="flex gap-4 px-5 py-1.5"><span className="w-5 text-right text-slate-400">{i}</span><span className="text-slate-800 dark:text-slate-200">{p}</span></li>
-                ))}
-              </ol>
-            </Card>
-          </>)}
-        </div>
-      </div>
-
-      {a && (
-        <div className="mt-8">
-          <Tabs<Tab> value={tab} onChange={setTab} tabs={[
-            { id: "derive", label: "Derivations & ambiguity" }, { id: "language", label: "Language L(G)" },
-            { id: "leftrec", label: "Left recursion" }, { id: "factor", label: "Left factoring" },
-            { id: "sets", label: "FIRST / FOLLOW" }, { id: "ll1", label: "LL(1) table" }]} />
-          {tab === "derive" && <Derivations text={dt} name={name} />}
-          {tab === "language" && <Language text={dt} />}
-          {tab === "leftrec" && <LeftRecursion a={a} />}
-          {tab === "factor" && <Factoring a={a} />}
-          {tab === "sets" && <Sets a={a} />}
-          {tab === "ll1" && <LL1 a={a} />}
-        </div>
-      )}
+        {a && (
+          <Card title="Productions" subtitle="numbered as in the tables" padded={false}>
+            <ol className="divide-y divide-slate-100 font-mono text-[13px] dark:divide-slate-800">
+              {a.grammar.productions.map((p, i) => (
+                <li key={i} className="flex gap-4 px-5 py-1.5"><span className="w-5 text-right text-slate-400">{i}</span><span className="text-slate-800 dark:text-slate-200">{p}</span></li>
+              ))}
+            </ol>
+          </Card>
+        )}
+      </>}>
+        {data && isError(data) ? <ErrorBox error={data.error} source={dt} /> : !a ? <Loading lines={6} /> : (<>
+          <Card>
+            <StatStrip items={[
+              { label: "Start", value: <span className="font-mono">{a.grammar.start}</span> },
+              { label: "Nonterminals", value: a.grammar.nonterminals.length },
+              { label: "Terminals", value: a.grammar.terminals.length },
+              { label: "Productions", value: a.grammar.productions.length },
+              { label: "Left rec.", value: Object.keys(a.left_recursive).length ? "yes" : "no", tone: Object.keys(a.left_recursive).length ? "bad" : "good" },
+              { label: "LL(1)", value: a.ll1.conflicts.length ? "no" : "yes", tone: a.ll1.conflicts.length ? "bad" : "good" }]} />
+          </Card>
+          <div>
+            <Tabs<Tab> value={tab} onChange={setTab} tabs={[
+              { id: "derive", label: "Ambiguity" }, { id: "language", label: "L(G)" },
+              { id: "leftrec", label: "Left recursion" }, { id: "factor", label: "Left factoring" },
+              { id: "sets", label: "FIRST / FOLLOW" }, { id: "ll1", label: "LL(1)" }]} />
+            <Panel id={tab}>
+              {tab === "derive" && <Derivations text={dt} name={name} />}
+              {tab === "language" && <Language text={dt} />}
+              {tab === "leftrec" && <LeftRecursion a={a} />}
+              {tab === "factor" && <Factoring a={a} />}
+              {tab === "sets" && <Sets a={a} />}
+              {tab === "ll1" && <LL1 a={a} />}
+            </Panel>
+          </div>
+        </>)}
+      </Workspace>
     </>
   );
 }

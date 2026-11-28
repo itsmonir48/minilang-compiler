@@ -1,5 +1,5 @@
-import { AlertTriangle, CheckCircle2, Info, Loader2, XCircle } from "lucide-react";
-import type { ReactNode } from "react";
+import { AlertTriangle, CheckCircle2, Info, XCircle } from "lucide-react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { ApiError } from "../lib/api";
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
@@ -10,7 +10,7 @@ export function Card({ title, subtitle, actions, children, className, padded = t
 }) {
   return (
     <section className={cx(
-      "rounded-xl border border-slate-200 bg-white shadow-sm shadow-slate-900/[0.03]",
+      "rounded-xl border border-slate-200 bg-white shadow-sm shadow-slate-900/[0.03] transition-shadow duration-300 hover:shadow-md hover:shadow-slate-900/[0.04]",
       "dark:border-slate-800 dark:bg-slate-900", className)}>
       {(title || actions) && (
         <header className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-3.5 dark:border-slate-800">
@@ -30,17 +30,19 @@ export function PageHeader({ eyebrow, title, description, chips }: {
   eyebrow: string; title: string; description: string; chips?: string[];
 }) {
   return (
-    <div className="mb-7 animate-fade-in">
-      <div className="text-xs font-bold uppercase tracking-[0.14em] text-brand-600 dark:text-brand-400">{eyebrow}</div>
-      <h1 className="mt-1.5 text-[28px] font-bold tracking-tight text-slate-900 dark:text-white">{title}</h1>
-      <p className="mt-1.5 max-w-3xl text-[15px] leading-relaxed text-slate-600 dark:text-slate-400">{description}</p>
-      {chips && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {chips.map((c) => (
-            <span key={c} className="rounded-full border border-brand-200 bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-700 dark:border-brand-800 dark:bg-brand-900/40 dark:text-brand-300">{c}</span>
-          ))}
-        </div>
-      )}
+    <div className="mb-5 border-b border-slate-200 pb-4 dark:border-slate-800">
+      <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-600 dark:text-brand-400">{eyebrow}</div>
+      <div className="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        <h1 className="text-[26px] font-bold leading-tight tracking-tight text-slate-900 dark:text-white">{title}</h1>
+        {chips && (
+          <div className="flex flex-wrap gap-1.5">
+            {chips.map((c) => (
+              <span key={c} className="rounded-full border border-brand-200 bg-brand-50 px-2.5 py-0.5 text-[11.5px] font-semibold text-brand-700 dark:border-brand-800 dark:bg-brand-900/40 dark:text-brand-300">{c}</span>
+            ))}
+          </div>
+        )}
+      </div>
+      <p className="mt-1.5 max-w-4xl text-[14px] leading-relaxed text-slate-500 dark:text-slate-400">{description}</p>
     </div>
   );
 }
@@ -48,33 +50,54 @@ export function PageHeader({ eyebrow, title, description, chips }: {
 export function Tabs<T extends string>({ tabs, value, onChange }: {
   tabs: { id: T; label: string; icon?: ReactNode }[]; value: T; onChange: (t: T) => void;
 }) {
+  const refs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [bar, setBar] = useState({ left: 0, width: 0 });
+  const labels = tabs.map((t) => t.label).join("|");
+  useLayoutEffect(() => {
+    const el = refs.current[value];
+    if (el) setBar({ left: el.offsetLeft, width: el.offsetWidth });
+  }, [value, labels]);
   return (
-    <div className="mb-5 flex gap-1 overflow-x-auto border-b border-slate-200 dark:border-slate-800">
+    <div className="relative mb-5 flex gap-1 overflow-x-auto border-b border-slate-200 dark:border-slate-800">
       {tabs.map((t) => (
-        <button key={t.id} onClick={() => onChange(t.id)}
-          className={cx("-mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-sm font-medium transition-colors",
-            value === t.id
-              ? "border-brand-600 text-brand-700 dark:border-brand-400 dark:text-brand-300"
-              : "border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200")}>
+        <button key={t.id} ref={(el) => { refs.current[t.id] = el; }} onClick={() => onChange(t.id)}
+          className={cx("flex items-center gap-1.5 whitespace-nowrap px-3.5 py-2.5 text-sm font-medium transition-colors duration-200",
+            value === t.id ? "text-brand-700 dark:text-brand-300"
+              : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200")}>
           {t.icon}{t.label}
         </button>
       ))}
+      <span className="absolute bottom-0 h-[2px] rounded-full bg-brand-600 transition-all duration-300 ease-out dark:bg-brand-400"
+        style={{ left: bar.left, width: bar.width }} />
     </div>
   );
+}
+
+/** Wraps the content of a tab so that switching tabs fades the new content in. */
+export function Panel({ id, children }: { id: string; children: ReactNode }) {
+  return <div key={id} className="animate-fade-in">{children}</div>;
 }
 
 export function Segmented<T extends string>({ options, value, onChange, label }: {
   options: { id: T; label: string }[]; value: T; onChange: (t: T) => void; label?: string;
 }) {
+  const refs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [pill, setPill] = useState({ left: 0, width: 0, top: 0, height: 0 });
+  const labels = options.map((o) => o.label).join("|");
+  useLayoutEffect(() => {
+    const el = refs.current[value];
+    if (el) setPill({ left: el.offsetLeft, width: el.offsetWidth, top: el.offsetTop, height: el.offsetHeight });
+  }, [value, labels]);
   return (
     <div>
       {label && <Label>{label}</Label>}
-      <div className="inline-flex flex-wrap gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
+      <div className="relative inline-flex flex-wrap gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
+        <span className="absolute rounded-md bg-white shadow-sm transition-all duration-300 ease-out dark:bg-slate-950"
+          style={pill} />
         {options.map((o) => (
-          <button key={o.id} onClick={() => onChange(o.id)}
-            className={cx("rounded-md px-3 py-1.5 text-[13px] font-medium transition-all",
-              value === o.id
-                ? "bg-white text-brand-700 shadow-sm dark:bg-slate-950 dark:text-brand-300"
+          <button key={o.id} ref={(el) => { refs.current[o.id] = el; }} onClick={() => onChange(o.id)}
+            className={cx("relative rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors duration-200",
+              value === o.id ? "text-brand-700 dark:text-brand-300"
                 : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100")}>
             {o.label}
           </button>
@@ -142,6 +165,21 @@ export function Metric({ label, value, tone = "default" }: {
   );
 }
 
+/** A row of numbers in one strip, separated by thin lines. */
+export function StatStrip({ items }: { items: { label: string; value: ReactNode; tone?: "default" | "good" | "bad" }[] }) {
+  return (
+    <div className="flex flex-wrap divide-x divide-slate-200 dark:divide-slate-800">
+      {items.map((it) => (
+        <div key={it.label} className="min-w-24 flex-1 px-4 first:pl-0">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{it.label}</div>
+          <div className={cx("mt-0.5 text-[22px] font-bold tabular-nums transition-colors duration-300",
+            it.tone === "good" ? "text-emerald-600 dark:text-emerald-400" : it.tone === "bad" ? "text-red-600 dark:text-red-400" : "text-slate-900 dark:text-white")}>{it.value}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function Alert({ tone, title, children }: {
   tone: "success" | "error" | "warning" | "info"; title?: ReactNode; children?: ReactNode;
 }) {
@@ -182,10 +220,12 @@ export function Code({ children, className }: { children: ReactNode; className?:
   );
 }
 
-export function Loading({ label = "Working…" }: { label?: string }) {
+export function Loading({ lines = 3 }: { label?: string; lines?: number }) {
   return (
-    <div className="flex items-center gap-2 py-6 text-sm text-slate-400">
-      <Loader2 className="h-4 w-4 animate-spin" />{label}
+    <div className="space-y-2.5 py-3" aria-busy="true">
+      {Array.from({ length: lines }, (_, i) => (
+        <div key={i} className="skeleton h-4" style={{ width: `${92 - i * 17}%` }} />
+      ))}
     </div>
   );
 }

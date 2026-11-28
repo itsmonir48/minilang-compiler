@@ -1,8 +1,8 @@
-import { Menu, Moon, Sun, X } from "lucide-react";
+import { Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { NAV } from "../lib/nav";
-import { useDarkMode } from "../lib/hooks";
+import { useBusy, useDarkMode, useStored } from "../lib/hooks";
 import { cx } from "./ui";
 
 const REPO = "https://github.com/itsmonir48/minilang-compiler";
@@ -15,11 +15,11 @@ function GithubIcon({ className }: { className?: string }) {
   );
 }
 
-function Logo() {
+function Logo({ compact }: { compact: boolean }) {
   return (
-    <div className="flex items-center gap-2.5 px-2">
-      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-brand-500 to-brand-700 font-mono text-sm font-bold text-white shadow-lg shadow-brand-900/40">{"{ }"}</div>
-      <div className="leading-tight">
+    <div className={cx("flex items-center gap-2.5", compact ? "justify-center" : "px-2")}>
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-brand-500 to-brand-700 font-mono text-sm font-bold text-white shadow-lg shadow-brand-900/40">{"{ }"}</div>
+      <div className={cx("overflow-hidden whitespace-nowrap leading-tight transition-all duration-300", compact ? "w-0 opacity-0" : "w-40 opacity-100")}>
         <div className="text-[15px] font-bold text-white">MiniLang</div>
         <div className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-brand-300">Compiler Studio</div>
       </div>
@@ -27,25 +27,27 @@ function Logo() {
   );
 }
 
-function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
+function Sidebar({ compact, onNavigate }: { compact: boolean; onNavigate?: () => void }) {
   return (
     <nav className="flex h-full flex-col bg-navy-950 px-3 py-5">
-      <Logo />
-      <div className="mt-7 flex-1 space-y-6 overflow-y-auto">
+      <Logo compact={compact} />
+      <div className={cx("mt-7 flex-1 overflow-y-auto overflow-x-hidden transition-all duration-300", compact ? "space-y-3" : "space-y-5")}>
         {NAV.map((g) => (
           <div key={g.group}>
-            <div className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{g.group}</div>
+            <div className={cx("overflow-hidden whitespace-nowrap px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 transition-all duration-300",
+              compact ? "h-0 opacity-0" : "h-6 opacity-100")}>{g.group}</div>
             <div className="space-y-0.5">
               {g.items.map((it) => (
-                <NavLink key={it.path} to={it.path} end onClick={onNavigate}
+                <NavLink key={it.path} to={it.path} end onClick={onNavigate} title={compact ? it.title : undefined}
                   className={({ isActive }) => cx(
-                    "group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                    "group relative flex items-center gap-3 rounded-lg py-2 text-sm font-medium transition-all duration-200",
+                    compact ? "justify-center px-0" : "px-3",
                     isActive ? "bg-white/10 text-white shadow-inner"
                       : "text-slate-400 hover:bg-white/5 hover:text-slate-100")}>
                   {({ isActive }) => (<>
-                    <it.icon className={cx("h-4 w-4", isActive ? "text-brand-300" : "text-slate-500 group-hover:text-slate-300")} />
-                    {it.title}
-                    {isActive && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-brand-400" />}
+                    {isActive && <span className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-brand-400" />}
+                    <it.icon className={cx("h-[18px] w-[18px] shrink-0 transition-colors", isActive ? "text-brand-300" : "text-slate-500 group-hover:text-slate-300")} />
+                    <span className={cx("overflow-hidden whitespace-nowrap transition-all duration-300", compact ? "w-0 opacity-0" : "opacity-100")}>{it.title}</span>
                   </>)}
                 </NavLink>
               ))}
@@ -53,16 +55,29 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           </div>
         ))}
       </div>
-      <div className="mt-4 border-t border-white/10 px-3 pt-4 text-[11px] leading-relaxed text-slate-500">
+      <div className={cx("mt-4 overflow-hidden whitespace-nowrap border-t border-white/10 px-3 pt-4 text-[11px] leading-relaxed text-slate-500 transition-opacity duration-200",
+        compact && "opacity-0")}>
         CIT 412 · Compiler Design and<br />Automata Theory Sessional
       </div>
     </nav>
   );
 }
 
+/** Thin animated bar under the header while the server is computing. */
+function ProgressBar() {
+  const busy = useBusy();
+  return (
+    <div className={cx("pointer-events-none absolute inset-x-0 -bottom-px h-[2px] overflow-hidden transition-opacity duration-300",
+      busy ? "opacity-100" : "opacity-0")}>
+      <div className="animate-progress h-full w-1/3 rounded-full bg-gradient-to-r from-transparent via-brand-500 to-transparent" />
+    </div>
+  );
+}
+
 export function Layout({ children }: { children: ReactNode }) {
   const dark = useDarkMode();
   const [open, setOpen] = useState(false);
+  const [compact, setCompact] = useStored("sidebar:compact", false);
   const { pathname } = useLocation();
   const current = NAV.flatMap((g) => g.items.map((i) => ({ ...i, group: g.group })))
     .find((i) => i.path === pathname);
@@ -71,19 +86,27 @@ export function Layout({ children }: { children: ReactNode }) {
     document.documentElement.classList.toggle("dark", next);
     localStorage.setItem("theme", next ? "dark" : "light");
   };
+  const iconBtn = "rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-white";
   return (
     <div className="min-h-screen">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 lg:block"><Sidebar /></aside>
+      <aside className={cx("fixed inset-y-0 left-0 z-30 hidden transition-[width] duration-300 ease-out lg:block",
+        compact ? "w-[72px]" : "w-64")}>
+        <Sidebar compact={compact} />
+      </aside>
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-slate-950/60 backdrop-blur-sm" onClick={() => setOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 w-64 shadow-2xl"><Sidebar onNavigate={() => setOpen(false)} /></aside>
+          <div className="absolute inset-0 animate-fade-in bg-slate-950/60 backdrop-blur-sm" onClick={() => setOpen(false)} />
+          <aside className="absolute inset-y-0 left-0 w-64 animate-slide-in shadow-2xl"><Sidebar compact={false} onNavigate={() => setOpen(false)} /></aside>
         </div>
       )}
-      <div className="lg:pl-64">
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-slate-200 bg-white/80 px-4 backdrop-blur-md sm:px-6 dark:border-slate-800 dark:bg-slate-950/80">
-          <button className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 lg:hidden dark:hover:bg-slate-800" onClick={() => setOpen(true)}>
+      <div className={cx("transition-[padding] duration-300 ease-out", compact ? "lg:pl-[72px]" : "lg:pl-64")}>
+        <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-slate-200/80 bg-white/80 px-4 backdrop-blur-md sm:px-6 dark:border-slate-800 dark:bg-slate-950/80">
+          <button className={cx(iconBtn, "lg:hidden")} onClick={() => setOpen(true)} title="Menu">
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+          <button className={cx(iconBtn, "hidden lg:block")} onClick={() => setCompact(!compact)}
+            title={compact ? "Expand the sidebar" : "Collapse the sidebar"}>
+            {compact ? <PanelLeftOpen className="h-[18px] w-[18px]" /> : <PanelLeftClose className="h-[18px] w-[18px]" />}
           </button>
           <div className="min-w-0 truncate text-sm">
             <span className="text-slate-400">{current?.group ?? "Overview"}</span>
@@ -91,17 +114,16 @@ export function Layout({ children }: { children: ReactNode }) {
             <span className="font-semibold text-slate-800 dark:text-slate-100">{current?.title ?? "Home"}</span>
           </div>
           <div className="ml-auto flex items-center gap-1">
-            <a href={REPO} target="_blank" rel="noreferrer" title="Source code on GitHub"
-              className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-white">
+            <a href={REPO} target="_blank" rel="noreferrer" title="Source code on GitHub" className={iconBtn}>
               <GithubIcon className="h-[18px] w-[18px]" />
             </a>
-            <button onClick={toggle} title={dark ? "Light mode" : "Dark mode"}
-              className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-white">
+            <button onClick={toggle} title={dark ? "Light mode" : "Dark mode"} className={iconBtn}>
               {dark ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
             </button>
           </div>
+          <ProgressBar />
         </header>
-        <main key={pathname} className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6 lg:px-10 animate-fade-in">{children}</main>
+        <main key={pathname} className="mx-auto max-w-[1680px] animate-page-in px-4 py-6 sm:px-6 lg:px-8">{children}</main>
       </div>
     </div>
   );

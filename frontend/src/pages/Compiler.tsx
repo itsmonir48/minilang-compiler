@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CodeEditor } from "../components/CodeEditor";
 import { StepPlayer } from "../components/StepPlayer";
 import { TreeView } from "../components/TreeView";
-import { Alert, Card, ErrorBox, Loading, Metric, PageHeader, Pill, Presets, Segmented, Table, Tabs, cx } from "../components/ui";
+import { Alert, Card, ErrorBox, Loading, PageHeader, Panel, StatStrip, Pill, Presets, Segmented, Table, Tabs, cx } from "../components/ui";
+import { Workspace } from "../components/Workspace";
 import { api, type CompileResult } from "../lib/api";
 import { useDebounced, useRequest, useStored } from "../lib/hooks";
 
@@ -21,11 +22,11 @@ type StageState = "done" | "error" | "skipped";
 
 function Pipeline({ stages }: { stages: { name: string; state: StageState }[] }) {
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex flex-wrap items-center gap-1">
       {stages.map((s, i) => (
         <div key={s.name} className="flex items-center gap-1.5">
-          {i > 0 && <ChevronRight className="h-4 w-4 text-slate-300 dark:text-slate-600" />}
-          <div className={cx("flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] font-medium transition-colors",
+          {i > 0 && <ChevronRight className="h-3.5 w-3.5 text-slate-300 dark:text-slate-600" />}
+          <div className={cx("flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[12.5px] font-medium transition-colors duration-300",
             s.state === "done" && "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-300",
             s.state === "error" && "border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300",
             s.state === "skipped" && "border-dashed border-slate-300 text-slate-400 dark:border-slate-700")}>
@@ -191,43 +192,43 @@ export default function Compiler() {
         description="Compile and run a whole MiniLang program: tokens, syntax tree, symbol tables, semantic check, three-address code, and the output. Every error of a stage is found in one run."
         chips={["2.4 Recursive descent", "2.7 Symbol tables", "2.8 Three-address code", "4.1.4 Panic-mode recovery"]} />
 
-      {data && <Card className="mb-5"><Pipeline stages={stagesOf(data)} /></Card>}
-
-      <div className="grid gap-6 [&>*]:min-w-0 xl:grid-cols-[1.1fr_1fr]">
-        <Card title="Program" subtitle="Type freely, or load an example to start from."
+      <Workspace id="compiler" side={<>
+        <Card title="Program" subtitle="Type freely, or load an example."
           actions={loading ? <span className="flex items-center gap-1.5 text-xs text-slate-400"><Clock className="h-3.5 w-3.5 animate-pulse" />compiling…</span>
             : <span className="flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400"><Play className="h-3.5 w-3.5" />runs as you type</span>}>
           <div className="space-y-4">
             {examples.data && <Presets items={examples.data.map((e) => ({ label: e.name, value: e.source }))} onPick={setSource} />}
-            <CodeEditor value={source} onChange={setSource} height="380px" />
+            <CodeEditor value={source} onChange={setSource} height="calc(100vh - 360px)" />
           </div>
         </Card>
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Metric label="Tokens" value={data?.tokens ?? "–"} />
-            <Metric label="Statements" value={data?.statements ?? "–"} />
-            <Metric label="Errors" value={data?.errors.length ?? "–"} tone={data?.errors.length ? "bad" : "good"} />
-            <Metric label="Warnings" value={data?.warnings.length ?? "–"} />
-          </div>
-          {!data ? <Loading /> : (<>
-            <Console d={data} />
-            {data.errors.length > 0
-              ? <Alert tone="error" title={`${data.errors.length} error${data.errors.length > 1 ? "s" : ""}: the program cannot run`}>
-                {data.errors.slice(0, 3).map((e, i) => <div key={i} className="mt-1 font-mono text-xs">line {e.line}: {e.message}</div>)}
-                {data.errors.length > 3 && <div className="mt-1 text-xs">… see the Errors tab</div>}
-              </Alert>
-              : data.warnings.length > 0 && <Alert tone="warning" title={`${data.warnings.length} warning${data.warnings.length > 1 ? "s" : ""}`}>
-                {data.warnings.map((w, i) => <div key={i} className="mt-1 font-mono text-xs">line {w.line}: {w.message}</div>)}</Alert>}
-          </>)}
-        </div>
-      </div>
-
+        {data && (data.errors.length > 0
+          ? <Alert tone="error" title={`${data.errors.length} error${data.errors.length > 1 ? "s" : ""}: the program cannot run`}>
+            {data.errors.slice(0, 3).map((e, i) => <div key={i} className="mt-1 font-mono text-xs">line {e.line}: {e.message}</div>)}
+            {data.errors.length > 3 && <div className="mt-1 text-xs">… see the Errors tab</div>}
+          </Alert>
+          : data.warnings.length > 0 && <Alert tone="warning" title={`${data.warnings.length} warning${data.warnings.length > 1 ? "s" : ""}`}>
+            {data.warnings.map((w, i) => <div key={i} className="mt-1 font-mono text-xs">line {w.line}: {w.message}</div>)}</Alert>)}
+      </>}>
+        <Card>
+          {data ? <div className="space-y-4">
+            <Pipeline stages={stagesOf(data)} />
+            <div className="border-t border-slate-100 pt-4 dark:border-slate-800">
+              <StatStrip items={[
+                { label: "Tokens", value: data.tokens }, { label: "Statements", value: data.statements },
+                { label: "Errors", value: data.errors.length, tone: data.errors.length ? "bad" : "good" },
+                { label: "Warnings", value: data.warnings.length },
+                { label: "Executed", value: data.run?.steps ?? "–" }]} />
+            </div>
+          </div> : <Loading lines={2} />}
+        </Card>
+        {data ? <Console d={data} /> : <Loading />}
       {data && (
-        <div className="mt-8">
+        <div className="pt-2">
           <Tabs<Tab> value={tab} onChange={setTab} tabs={[
             { id: "ast", label: "Syntax tree" }, { id: "symbols", label: "Symbol tables" },
             { id: "tac", label: "Three-address code" }, { id: "exec", label: "Execution" },
             { id: "errors", label: `Errors & warnings${problems ? ` (${problems})` : ""}` }]} />
+          <Panel id={tab}>
           {tab === "ast" && (
             <Card title="Abstract syntax tree" subtitle="statements under Program; operators are interior nodes; names and numbers are leaves"
               actions={<label className="flex cursor-pointer items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
@@ -261,8 +262,10 @@ export default function Compiler() {
                 );
               })}
             </div>)}
+          </Panel>
         </div>
       )}
+      </Workspace>
     </>
   );
 }
