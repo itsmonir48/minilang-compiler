@@ -1,5 +1,7 @@
 """The JSON API behind the React web interface (minilang/webapi.py)."""
 
+from pathlib import Path
+
 import pytest
 
 pytest.importorskip("fastapi")
@@ -107,3 +109,15 @@ def test_compile():
     assert ok["ast"]["symbol"] == "Program" and ok["ast"]["children"][1]["symbol"] == "Assign ="
     bad = post("compile", {"source": "fact = 1 n = 2;\nprint(fact);"})
     assert bad["errors"][0]["line"] == 1 and bad["recoveries"][0]["skipped"] == ["n", "=", "2", ";"]
+
+
+def test_compile_backend():
+    r = post("compile", {"source": (Path(__file__).parent.parent / "examples" / "scopes.mini").read_text()})
+    assert r["run"]["output"] == ["3", "2", "1.25", "1", "7"] and r["run"]["error"] is None
+    assert [s["unique"] for s in r["scopes"][1]["symbols"]] == ["x.1"]
+    assert r["tac"][0]["text"] == "x = 0" and r["stages"]["semantic"] is True
+    bad = post("compile", {"source": "int a; float a; b = 1;"})
+    assert [e["kind"] for e in bad["errors"]] == ["semantic", "semantic"]
+    assert bad["tac"] is None and bad["run"] is None
+    crash = post("compile", {"source": "int x; x = 1 / 0;"})
+    assert crash["run"]["error"]["message"] == "division by zero"

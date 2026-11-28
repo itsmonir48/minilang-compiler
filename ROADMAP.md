@@ -219,11 +219,13 @@ User gives an expression such as `a + b * (c - 2)`; the tool prints its **parse 
 - [x] CLI `minilang ast file.mini [--positions --recovery]`; web page **Compiler** (pipeline status, syntax tree, errors with their recovery)
 
 ### Phase 5 — Symbol table + semantic check + TAC + interpreter (Ch 2.7, 2.8) (4–5 days)
-- [ ] `symtab.py`: `Env` with parent link; new env per block; lookup walks outward (2.7)
-- [ ] `semantic.py`: undeclared use, redeclaration in same scope, int/float type of expressions, warning for float → int assignment
-- [ ] `tac.py`: temps `t1, t2…`, labels `L1, L2…`; assignment, expressions, `if/else`, `while`, short-circuit `&& || !` with jumps; print as quadruples table too
-- [ ] `interpreter.py`: execute the TAC list (label map + program counter)
-- [ ] Tests: run every example, compare printed output with the expected output file
+- [x] `symtab.py`: `Env` with parent link; new env per block; lookup walks outward (2.7); shadowing names get unique TAC names (`x`, `x.1`)
+- [x] `semantic.py`: undeclared use, redeclaration in same scope, int/float type of expressions, warning for float → int assignment
+- [x] `tac.py`: temps `t1, t2…`, labels `L1, L2…`; assignment, expressions, `if/else`, `while`, short-circuit `&& || !` with jumps; int ↔ float conversions; print as quadruples table too
+- [x] `interpreter.py`: execute the TAC list (label map + program counter); C integer division, division by zero and endless loops are runtime errors with a source position
+- [x] `compiler.py`: the stages in order; no code for a program with errors
+- [x] Tests: run every example, compare printed output with the expected output file; 300 random expressions against C semantics
+- [x] CLI `semantic`, `tac [--quads]`, `run [--trace N]`; the **Compiler** page shows symbol tables, TAC, the output and a step-by-step execution
 
 ### Phase 6 — Bottom-up parsing (Ch 4.5–4.8) (5–6 days)
 - [ ] `lr0.py`: LR(0) items, CLOSURE, GOTO, canonical collection; SLR ACTION/GOTO with FOLLOW

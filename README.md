@@ -9,7 +9,7 @@ with step-by-step top-down and bottom-up parse traces.
 
 CIT 412 Compiler Design and Automata Theory Sessional.
 
-Status: Phase 4 (MiniLang parser and syntax tree) done. See [ROADMAP.md](ROADMAP.md). Full explanation of the project: [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md).
+Status: Phase 5 (the whole MiniLang compiler: semantic check, three-address code, interpreter) done. See [ROADMAP.md](ROADMAP.md). Full explanation of the project: [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md).
 
 ## Setup
 
@@ -32,6 +32,10 @@ minilang tokens examples/factorial.mini          # Lexeme | Token | Attribute ta
 minilang tokens examples/lexer_errors.mini       # 4 lexical errors with line:col
 minilang ast examples/factorial.mini             # syntax tree of a whole program
 minilang ast examples/parser_errors.mini --recovery   # 3 syntax errors in one run (panic mode)
+minilang run examples/factorial.mini             # compile and run: prints 120
+minilang semantic examples/semantic_errors.mini  # symbol tables, 3 errors and 1 warning
+minilang tac examples/factorial.mini             # three-address code (--quads for a table)
+minilang run examples/scopes.mini --trace 20     # the first 20 executed instructions
 minilang tokens --buffer-size 8 --stats examples/scopes.mini
 minilang strings abcd                            # prefixes, suffixes, substrings, ...
 minilang regex                                   # list the regular definitions

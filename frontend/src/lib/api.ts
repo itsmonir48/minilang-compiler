@@ -63,9 +63,18 @@ export interface TopDownResult {
   steps?: TopDownStep[]; ll1?: LL1Table | null;
 }
 export interface Example { name: string; source: string }
+export interface Scope {
+  id: number; depth: number; line: number; parent: number | null;
+  symbols: { name: string; type: string; line: number; col: number; unique: string }[];
+}
+export interface TacInstr { text: string; op: string; arg1: string; arg2: string; result: string; label: boolean }
+export interface RunTrace { pc: number; instruction: string; changed: Record<string, string>; output: string | null }
 export interface CompileResult {
-  tokens: number; statements: number; ast: TreeNode; errors: ApiError[];
+  tokens: number; statements: number; ast: TreeNode; errors: ApiError[]; warnings: ApiError[];
   recoveries: { error: ApiError; skipped: string[]; resumed_at: string }[];
+  stages: { lexer: boolean; parser: boolean; semantic: boolean | null };
+  scopes: Scope[] | null; tac: TacInstr[] | null;
+  run: { output: string[]; error: ApiError | null; steps: number; memory: Record<string, string>; trace: RunTrace[] } | null;
 }
 export interface GrammarFile { name: string; description: string; text: string }
 

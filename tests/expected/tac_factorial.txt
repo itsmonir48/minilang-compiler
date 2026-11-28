@@ -1,0 +1,25 @@
+    n = 0
+    fact = 0
+    n = 5
+    fact = 1
+L1:
+    if n > 1 goto L2
+    goto L3
+L2:
+    t1 = fact * n
+    fact = t1
+    t2 = n - 1
+    n = t2
+    goto L1
+L3:
+    if fact >= 100 goto L6
+    goto L5
+L6:
+    if n == 0 goto L5
+    goto L4
+L4:
+    print fact
+    goto L7
+L5:
+    print 0
+L7:

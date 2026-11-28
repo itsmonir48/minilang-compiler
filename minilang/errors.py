@@ -27,9 +27,10 @@ class CompileError(Exception):
 
     def format(self, source: str | None = None) -> str:
         """Return the message; if the source text is given, add the line and a caret."""
+        tag = "warning" if self.kind == "warning" else f"error[{self.kind}]"
         if self.line <= 0:
-            return f"error[{self.kind}]: {self.message}"
-        header = f"error[{self.kind}] line {self.line}, col {self.col}: {self.message}"
+            return f"{tag}: {self.message}"
+        header = f"{tag} line {self.line}, col {self.col}: {self.message}"
         if source is None:
             return header
         lines = source.splitlines()

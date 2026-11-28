@@ -9,8 +9,8 @@ import { PAGES } from "../lib/nav";
 // compiler stages and whether they are built yet (see ROADMAP.md)
 const STAGES: [string, string, boolean][] = [
   ["Lexer", "tokens", true], ["Parser", "syntax", true], ["AST", "syntax tree", true],
-  ["Semantic check", "scopes, types", false], ["Three-address code", "intermediate code", false],
-  ["Run", "interpreter", false],
+  ["Semantic check", "scopes, types", true], ["Three-address code", "intermediate code", true],
+  ["Run", "interpreter", true],
 ];
 
 function pipelineDot(dark: boolean) {
@@ -102,7 +102,7 @@ export default function Home() {
         </div>
       </section>
 
-      <Card title="Compiler pipeline" subtitle="Blue: built. Dashed: planned in the next phases (see ROADMAP.md).">
+      <Card title="Compiler pipeline" subtitle="Every stage is built; the Compiler page runs them all.">
         <Graphviz dot={pipelineDot(dark)} />
       </Card>
 

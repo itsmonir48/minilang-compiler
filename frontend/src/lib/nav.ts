@@ -8,7 +8,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
   ] },
   { group: "MiniLang compiler", items: [
     { path: "/compiler", title: "Compiler", icon: Cpu, tag: "Compiler",
-      text: "Compile a whole MiniLang program: tokens, the syntax tree, and every lexical and syntax error found in one run with panic-mode recovery." },
+      text: "Compile and run a whole MiniLang program: syntax tree, symbol tables, semantic errors, three-address code, and its output step by step." },
   ] },
   { group: "Lexical analysis", items: [
     { path: "/lexer", title: "Lexer", icon: Braces, tag: "Lexical analysis",

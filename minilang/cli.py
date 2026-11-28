@@ -426,6 +426,77 @@ def cmd_ast(args: argparse.Namespace) -> int:
     return 0
 
 
+def _compile_or_report(path: str):
+    """Compile a file; print errors and warnings. Returns (compilation, source)."""
+    from minilang.compiler import compile_source
+
+    source = _read_source(path)
+    c = compile_source(source)
+    for w in c.warnings:
+        print(w.format(source), file=sys.stderr)
+    if c.errors:
+        print("\n".join(e.format(source) for e in c.errors), file=sys.stderr)
+        print(f"{len(c.errors)} error(s)", file=sys.stderr)
+    return c, source
+
+
+def cmd_semantic(args: argparse.Namespace) -> int:
+    """Symbol tables and semantic errors / warnings of a MiniLang file (2.7)."""
+    c, _ = _compile_or_report(args.file)
+    if c.semantic is None:
+        print("(syntax errors: the semantic check did not run)", file=sys.stderr)
+        return 1
+    rows = []
+    for env in c.semantic.tables.scopes:
+        where = "program" if env.line == 0 else f"block at line {env.line}"
+        parent = "-" if env.parent is None else f"scope {env.parent.id}"
+        for sym in env.table.values():
+            rows.append([f"scope {env.id}", where, parent, sym.name, sym.type,
+                         f"{sym.line}:{sym.col}", sym.unique])
+        if not env.table:
+            rows.append([f"scope {env.id}", where, parent, "(empty)", "", "", ""])
+    print(render_table(["Scope", "Where", "Parent", "Name", "Type", "Declared", "TAC name"],
+                       rows, args.md))
+    if c.ok:
+        print(f"\nno semantic errors, {len(c.warnings)} warning(s)")
+    return 0 if c.ok else 1
+
+
+def cmd_tac(args: argparse.Namespace) -> int:
+    """Three-address code of a MiniLang file (2.8, 6.2)."""
+    from minilang.tac import listing
+
+    c, _ = _compile_or_report(args.file)
+    if not c.ok:
+        return 1
+    if args.quads:
+        rows = [[i, q.op, q.arg1, q.arg2, q.result] for i, q in enumerate(c.code)]
+        print(render_table(["#", "op", "arg1", "arg2", "result"], rows, args.md))
+    else:
+        print(listing(c.code))
+    return 0
+
+
+def cmd_run(args: argparse.Namespace) -> int:
+    """Compile a MiniLang file and run it."""
+    c, source = _compile_or_report(args.file)
+    if not c.ok:
+        return 1
+    r = c.run(trace_limit=args.trace)
+    if args.trace:
+        rows = [[s.pc, s.instruction,
+                 ", ".join(f"{k}={v}" for k, v in s.changed.items()),
+                 s.output if s.output is not None else ""] for s in r.trace]
+        print(render_table(["pc", "Instruction", "Changed", "Printed"], rows), file=sys.stderr)
+        print(file=sys.stderr)
+    for line in r.output:
+        print(line)
+    if r.error:
+        print(r.error.format(source), file=sys.stderr)
+        return 3
+    return 0
+
+
 def cmd_ui(args: argparse.Namespace) -> int:
     """Start the web interface: the React app (default) or the Streamlit one (--classic)."""
     import shutil
@@ -572,6 +643,23 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--recovery", action="store_true",
                    help="show what panic-mode recovery skipped after each error")
     p.set_defaults(func=cmd_ast)
+
+    p = sub.add_parser("semantic", help="symbol tables, semantic errors and warnings (2.7)")
+    p.add_argument("file")
+    p.add_argument("--md", action="store_true", help="print tables as Markdown")
+    p.set_defaults(func=cmd_semantic)
+
+    p = sub.add_parser("tac", help="three-address code of a MiniLang file (2.8)")
+    p.add_argument("file")
+    p.add_argument("--quads", action="store_true", help="as a table of quadruples")
+    p.add_argument("--md", action="store_true", help="print tables as Markdown")
+    p.set_defaults(func=cmd_tac)
+
+    p = sub.add_parser("run", help="compile and run a MiniLang file")
+    p.add_argument("file")
+    p.add_argument("--trace", type=int, nargs="?", const=200, default=0, metavar="N",
+                   help="show the first N executed instructions (default 200)")
+    p.set_defaults(func=cmd_run)
 
     p = sub.add_parser("ui", help="open the web interface in the browser")
     p.add_argument("--port", type=int, default=8501)

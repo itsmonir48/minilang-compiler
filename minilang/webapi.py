@@ -29,7 +29,7 @@ from minilang.grammar.grammar import (END, EPS, Grammar, grammar_comment, gramma
 from minilang.grammar.ll1 import build_ll1, input_text, node_at
 from minilang.ast_nodes import to_tree as ast_to_tree
 from minilang.lexer import Lexer
-from minilang.parser import parse as parse_program
+from minilang.compiler import compile_source
 from minilang.parse_tree import (EXPR_GRAMMAR, derivation_lines, leftmost_sequence,
                                  parse_expression, partial_tree)
 from minilang.tokens import RELOP_TEXT, Token, TokenType as T
@@ -237,17 +237,41 @@ class SourceRequest(BaseModel):
 
 
 @app.post("/api/compile")
-def compile_source(req: SourceRequest) -> dict:
-    """Front end of the compiler: tokens, syntax tree, lexical and syntax errors."""
-    r = parse_program(req.source)
-    return {
+def compile_program(req: SourceRequest) -> dict:
+    """The whole compiler: tokens, syntax tree, symbol tables, errors and warnings,
+    three-address code, and the output of running it."""
+    c = compile_source(req.source)
+    r = c.parsed
+    out: dict = {
         "tokens": len([t for t in r.tokens if t.type is not T.EOF]),
         "statements": len(r.program.stmts),
         "ast": tree(ast_to_tree(r.program)),
-        "errors": [err_json(e) for e in r.errors],
+        "errors": [err_json(e) for e in c.errors],
+        "warnings": [err_json(w) for w in c.warnings],
         "recoveries": [{"error": err_json(rc.error), "skipped": rc.skipped,
                         "resumed_at": rc.resumed_at} for rc in r.recoveries],
+        "stages": {"lexer": not any(e.kind == "lexer" for e in r.errors),
+                   "parser": not any(e.kind == "parser" for e in r.errors),
+                   "semantic": None if c.semantic is None else c.semantic.ok},
+        "scopes": None, "tac": None, "run": None,
     }
+    if c.semantic is not None:
+        out["scopes"] = [{
+            "id": env.id, "depth": env.depth, "line": env.line,
+            "parent": None if env.parent is None else env.parent.id,
+            "symbols": [{"name": s.name, "type": s.type, "line": s.line, "col": s.col,
+                         "unique": s.unique} for s in env.table.values()],
+        } for env in c.semantic.tables.scopes]
+    if c.ok:
+        out["tac"] = [{"text": str(q), "op": q.op, "arg1": q.arg1, "arg2": q.arg2,
+                       "result": q.result, "label": q.op == "label"} for q in c.code]
+        res = c.run(trace_limit=2000)
+        out["run"] = {"output": res.output, "error": err_json(res.error) if res.error else None,
+                      "steps": res.steps, "memory": res.memory,
+                      "trace": [{"pc": st.pc, "instruction": st.instruction,
+                                 "changed": st.changed, "output": st.output}
+                                for st in res.trace]}
+    return out
 
 
 # ----------------------------------------------------------------------------- Chapter 2
