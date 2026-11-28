@@ -1,0 +1,31 @@
+import { lazy, Suspense } from "react";
+import { Route, Routes } from "react-router-dom";
+import { Layout } from "./components/Layout";
+import { Loading } from "./components/ui";
+import Home from "./pages/Home";
+
+const Lexer = lazy(() => import("./pages/Lexer"));
+const StringsRegex = lazy(() => import("./pages/StringsRegex"));
+const Translators = lazy(() => import("./pages/Translators"));
+const ParseTree = lazy(() => import("./pages/ParseTree"));
+const GrammarWorkbench = lazy(() => import("./pages/GrammarWorkbench"));
+const TopDown = lazy(() => import("./pages/TopDown"));
+
+export default function App() {
+  return (
+    <Layout>
+      <Suspense fallback={<Loading label="Loading page…" />}>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/lexer" element={<Lexer />} />
+          <Route path="/strings-regex" element={<StringsRegex />} />
+          <Route path="/translators" element={<Translators />} />
+          <Route path="/parse-tree" element={<ParseTree />} />
+          <Route path="/grammar-workbench" element={<GrammarWorkbench />} />
+          <Route path="/top-down" element={<TopDown />} />
+          <Route path="*" element={<Home />} />
+        </Routes>
+      </Suspense>
+    </Layout>
+  );
+}

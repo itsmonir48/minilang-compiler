@@ -17,6 +17,8 @@ Status: Phase 3.5 (expression → parse tree) done. See [ROADMAP.md](ROADMAP.md)
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/pip install -e .
+# web interface (needs Node.js 18+; `minilang ui` also does this on its first run)
+npm --prefix frontend ci && npm --prefix frontend run build
 .venv/bin/pytest -q
 .venv/bin/minilang --version
 ```
@@ -24,7 +26,8 @@ python3 -m venv .venv
 ## Try it
 
 ```bash
-minilang ui                                      # web interface in the browser (MiniLang Compiler Studio)
+minilang ui                                      # web interface (React); the first run builds it with npm
+minilang ui --classic                            # the older Streamlit interface
 minilang tokens examples/factorial.mini          # Lexeme | Token | Attribute table
 minilang tokens examples/lexer_errors.mini       # 4 lexical errors with line:col
 minilang tokens --buffer-size 8 --stats examples/scopes.mini
@@ -53,7 +56,9 @@ python scripts/buffer_experiment.py              # writes docs/buffer_experiment
 | Path | Contents |
 |---|---|
 | `minilang/` | the compiler and workbench package (engine) |
-| `app/` | web interface (Streamlit), started with `minilang ui`: `Home.py` (navigation by chapter), `overview.py` (home page), `pages/`, `static/logo.svg` |
+| `frontend/` | web interface: React + TypeScript + Tailwind (Vite), served by `minilang ui` |
+| `minilang/webapi.py` | JSON API (FastAPI) that the web interface calls; no algorithm lives here |
+| `app/` | the older Streamlit interface (`minilang ui --classic`) |
 | `examples/` | sample `.mini` programs; `*.expected` holds the expected output of valid programs |
 | `tests/` | pytest tests; `tests/expected/` holds golden outputs (`pytest --update-golden` rewrites them) |
 | `grammars/` | grammar files for the workbench |

@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, "Liberation Mono", Menlo, monospace;
+  --color-brand-50: #eef4ff;
+  --color-brand-100: #dbe6fe;
+  --color-brand-200: #bfd3fe;
+  --color-brand-300: #93b4fd;
+  --color-brand-400: #6090fa;
+  --color-brand-500: #3b6ef5;
+  --color-brand-600: #2b5fb3;
+  --color-brand-700: #234d94;
+  --color-brand-800: #1d3a70;
+  --color-brand-900: #14274e;
+  --color-navy-950: #0b1630;
+  --color-focus: #f08c00;
+}
+
+@layer base {
+  html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  body { @apply bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-200; }
+  ::selection { @apply bg-brand-200 text-brand-900; }
+  * { scrollbar-width: thin; scrollbar-color: rgb(148 163 184 / .5) transparent; }
+  /* show exactly the characters typed: no ligatures such as >= drawn as ≥ */
+  code, pre, kbd, .font-mono, .cm-editor, .cm-content { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+}
+
+/* source highlighting (lexer page) */
+.tk-keyword { @apply text-violet-600 font-semibold dark:text-violet-400; }
+.tk-identifier { @apply text-sky-700 dark:text-sky-300; }
+.tk-number { @apply text-orange-600 dark:text-orange-400; }
+.tk-operator { @apply text-pink-600 dark:text-pink-400; }
+.tk-punctuation { @apply text-slate-500 dark:text-slate-400; }
+.tk-comment { @apply text-slate-400 italic dark:text-slate-500; }
+.tk-error { @apply bg-red-100 underline decoration-wavy decoration-red-500 dark:bg-red-950; }
+.tk-selected { @apply rounded-sm bg-amber-100 outline-2 outline-amber-500 dark:bg-amber-900/60; }
+
+/* graphviz output follows the container width */
+.viz svg { max-width: 100%; height: auto; }
+
+@keyframes fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.animate-fade-in { animation: fade-in .25s ease-out both; }

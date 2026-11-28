@@ -406,20 +406,53 @@ def cmd_parsetree(args: argparse.Namespace) -> int:
 
 
 def cmd_ui(args: argparse.Namespace) -> int:
-    """Start the Streamlit web interface."""
+    """Start the web interface: the React app (default) or the Streamlit one (--classic)."""
+    import shutil
     import subprocess
+    import webbrowser
 
-    home = Path(__file__).resolve().parent.parent / "app" / "Home.py"
-    if not home.exists():
-        print(f"minilang: web interface not found at {home}", file=sys.stderr)
-        return 2
-    cmd = [sys.executable, "-m", "streamlit", "run", str(home), "--server.port", str(args.port)]
-    if args.headless:
-        cmd += ["--server.headless", "true"]
+    root = Path(__file__).resolve().parent.parent
+    if args.classic:
+        home = root / "app" / "Home.py"
+        cmd = [sys.executable, "-m", "streamlit", "run", str(home),
+               "--server.port", str(args.port)]
+        if args.headless:
+            cmd += ["--server.headless", "true"]
+        try:
+            return subprocess.call(cmd)
+        except KeyboardInterrupt:
+            return 0
+
+    frontend = root / "frontend"
+    if not (frontend / "dist" / "index.html").exists():
+        npm = shutil.which("npm")
+        if npm is None:
+            print("minilang: the web interface is not built and npm is not installed.\n"
+                  "Install Node.js, or use the Streamlit interface: minilang ui --classic",
+                  file=sys.stderr)
+            return 2
+        print("Building the web interface (first run only)...")
+        if not (frontend / "node_modules").exists():
+            if subprocess.call([npm, "ci"], cwd=frontend) != 0:
+                return 1
+        if subprocess.call([npm, "run", "build"], cwd=frontend) != 0:
+            return 1
     try:
-        return subprocess.call(cmd)
+        import uvicorn
+    except ImportError:
+        print("minilang: uvicorn is missing; run: pip install -r requirements.txt",
+              file=sys.stderr)
+        return 2
+    url = f"http://localhost:{args.port}"
+    print(f"MiniLang Compiler Studio: {url}   (stop with Ctrl+C)")
+    if not args.headless:
+        import threading
+        threading.Timer(1.2, lambda: webbrowser.open(url)).start()
+    try:
+        uvicorn.run("minilang.webapi:app", host="127.0.0.1", port=args.port, log_level="warning")
     except KeyboardInterrupt:
-        return 0
+        pass
+    return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -515,6 +548,8 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("ui", help="open the web interface in the browser")
     p.add_argument("--port", type=int, default=8501)
     p.add_argument("--headless", action="store_true", help="do not open a browser")
+    p.add_argument("--classic", action="store_true",
+                   help="the older Streamlit interface instead of the React one")
     p.set_defaults(func=cmd_ui)
     return parser
 
