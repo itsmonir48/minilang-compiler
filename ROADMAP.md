@@ -246,8 +246,10 @@ User gives an expression such as `a + b * (c - 2)`; the tool prints its **parse 
 - [x] Grammar files accept `%left / %right / %nonassoc`; CLI `bottomup GRAMMAR [INPUT] --method --items --table --compare` and `compare EXPR`; web page **Bottom-Up Parsing**
 
 ### Phase 7 — Yacc-style tools (Ch 4.9) (2 days)
-- [ ] `yacc_calc/calc.py` with **PLY**: desktop calculator, variables, parentheses, precedence, `error` token panic-mode recovery
-- [ ] Explain in the report that PLY = Python Lex/Yacc and is used because Bison is not installed
+- [x] `yacc_calc/calc.py` with **PLY**: desktop calculator, variables, parentheses, precedence (`%left`, `%right`, `%prec UMINUS`), functions, `error` token panic-mode recovery (`line : error NEWLINE`)
+- [x] PLY = Python Lex/Yacc, used because Bison is not installed (stated in the code, the CLI help and the web page; the report will say it too)
+- [x] Trace of every shift, reduce and recovery step (pop states, discard input); the grammar as a `.y` specification; PLY's LALR report (like `y.output`)
+- [x] CLI `minilang calc [FILE] [-e TEXT] [--trace --spec --grammar --report]` (interactive without arguments); web page **Yacc Calculator**; tests
 
 ### Phase 8 — CLI, docs, report, demo (3 days)
 - [ ] `cli.py`, run as `python -m minilang <command>`:

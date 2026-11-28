@@ -93,6 +93,12 @@ export interface BottomUpResult {
   run: { accepted: boolean; error: ApiError | null; forms: string[]; steps: LRStep[] } | null;
   error?: ApiError;
 }
+export interface CalcResult {
+  lines: { line: number; text: string; values: string[]; recovered: boolean;
+           messages: { line: number; col: number; message: string; kind: string }[] }[];
+  variables: Record<string, string>;
+  trace: { state: number; stack: string; action: string }[]; trace_total: number;
+}
 export interface GrammarFile { name: string; description: string; text: string }
 
 export type Result<T> = T | { error: ApiError };
@@ -133,6 +139,8 @@ export const api = {
     call<TopDownResult & { error?: ApiError | null }>("topdown", { text, method, input, use_transformed }),
   bottomup: (text: string, method: string, input: string) =>
     call<BottomUpResult>("bottomup", { text, method, input }),
+  calc: (text: string) => call<CalcResult>("calc", { text, trace: true }),
+  calcSpec: () => call<{ spec: string; grammar: string; report: string }>("calc/spec"),
   compare: (text: string, input: string) =>
     call<{ method: string; result: string; steps: number | null; why: string }[]>(
       "topdown/compare", { text, method: "ll1", input, use_transformed: true }),

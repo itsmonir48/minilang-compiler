@@ -12,6 +12,7 @@ const ParseTree = lazy(() => import("./pages/ParseTree"));
 const GrammarWorkbench = lazy(() => import("./pages/GrammarWorkbench"));
 const TopDown = lazy(() => import("./pages/TopDown"));
 const BottomUp = lazy(() => import("./pages/BottomUp"));
+const YaccCalc = lazy(() => import("./pages/YaccCalc"));
 
 export default function App() {
   return (
@@ -27,6 +28,7 @@ export default function App() {
           <Route path="/grammar-workbench" element={<GrammarWorkbench />} />
           <Route path="/top-down" element={<TopDown />} />
           <Route path="/bottom-up" element={<BottomUp />} />
+          <Route path="/yacc-calc" element={<YaccCalc />} />
           <Route path="*" element={<Home />} />
         </Routes>
       </Suspense>

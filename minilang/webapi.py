@@ -594,6 +594,36 @@ def bottomup(req: BottomUpRequest) -> dict:
     return out
 
 
+class CalcRequest(BaseModel):
+    text: str = Field(max_length=20_000)
+    trace: bool = True
+
+
+@app.post("/api/calc")
+def calc(req: CalcRequest) -> dict:
+    from yacc_calc.calc import Calculator
+
+    c = Calculator()
+    results, trace = c.run(req.text, trace=req.trace)
+    return {
+        "lines": [{"line": r.line, "text": r.text, "values": r.values, "recovered": r.recovered,
+                   "messages": [{"line": m.line, "col": m.col, "message": m.message,
+                                 "kind": m.kind} for m in r.messages]} for r in results],
+        "variables": {k: (str(v) if isinstance(v, int) else f"{v:.10g}")
+                      for k, v in c.variables.items()},
+        "trace": [{"state": s.state, "stack": s.stack, "action": s.action}
+                  for s in trace[:3000]],
+        "trace_total": len(trace),
+    }
+
+
+@app.get("/api/calc/spec")
+def calc_spec() -> dict:
+    from yacc_calc.calc import grammar_text, lalr_report, yacc_spec
+
+    return {"spec": yacc_spec(), "grammar": grammar_text(), "report": lalr_report()}
+
+
 # ----------------------------------------------------------------------------- frontend
 
 if DIST.exists():

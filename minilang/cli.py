@@ -603,6 +603,50 @@ def cmd_compare(args: argparse.Namespace) -> int:
     return 0 if td.accepted and bu_run.accepted else 1
 
 
+def _print_calc(results, md: bool = False) -> int:
+    errors = 0
+    for r in results:
+        if r.shown:
+            print(r.shown)
+        for m in r.messages:
+            errors += 1
+            print(f"line {m.line}, col {m.col}: {m.kind} error: {m.message}"
+                  + ("  (skipped to the end of the line)" if r.recovered and m.kind == "syntax"
+                     else ""), file=sys.stderr)
+    return errors
+
+
+def cmd_calc(args: argparse.Namespace) -> int:
+    """Yacc-style desk calculator built with PLY (4.9)."""
+    from yacc_calc.calc import Calculator, grammar_text, lalr_report, yacc_spec
+
+    if args.spec:
+        print(yacc_spec())
+        return 0
+    if args.grammar:
+        print(grammar_text())
+        return 0
+    if args.report:
+        print(lalr_report())
+        return 0
+    calc = Calculator()
+    if args.expr is not None or args.file is not None:
+        text = args.expr if args.expr is not None else _read_source(args.file)
+        results, trace = calc.run(text, trace=args.trace)
+        if args.trace:
+            rows = [[s.state, s.stack, s.action] for s in trace]
+            print(render_table(["State", "Stack . lookahead", "Action"], rows), file=sys.stderr)
+        return 1 if _print_calc(results) else 0
+    print("PLY desk calculator. Type an expression or name = expr; Ctrl+D to quit.")
+    while True:                                  # interactive: variables are kept
+        try:
+            line = input("calc> ")
+        except (EOFError, KeyboardInterrupt):
+            print()
+            return 0
+        _print_calc(calc.run(line)[0])
+
+
 def cmd_ui(args: argparse.Namespace) -> int:
     """Start the web interface: the React app (default) or the Streamlit one (--classic)."""
     import shutil
@@ -782,6 +826,16 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("expr", help="e.g. 'id+id*id'")
     p.add_argument("--md", action="store_true", help="print tables as Markdown")
     p.set_defaults(func=cmd_compare)
+
+    p = sub.add_parser("calc", help="Yacc-style desk calculator built with PLY (4.9)")
+    p.add_argument("file", nargs="?", help="a file with one statement per line")
+    p.add_argument("-e", dest="expr", help="evaluate this text instead of a file")
+    p.add_argument("--trace", action="store_true", help="every shift, reduce and recovery step")
+    p.add_argument("--spec", action="store_true", help="the grammar as a Yacc .y specification")
+    p.add_argument("--grammar", action="store_true", help="the numbered productions")
+    p.add_argument("--report", action="store_true",
+                   help="PLY's LALR report (states and actions, like y.output)")
+    p.set_defaults(func=cmd_calc)
 
     p = sub.add_parser("ui", help="open the web interface in the browser")
     p.add_argument("--port", type=int, default=8501)

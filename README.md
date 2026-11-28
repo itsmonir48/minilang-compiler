@@ -9,7 +9,7 @@ with step-by-step top-down and bottom-up parse traces.
 
 CIT 412 Compiler Design and Automata Theory Sessional.
 
-Status: Phase 6 (bottom-up LR parsing: SLR, canonical LR(1), LALR) done. See [ROADMAP.md](ROADMAP.md). Full explanation of the project: [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md).
+Status: Phase 7 (Yacc-style calculator with PLY) done. See [ROADMAP.md](ROADMAP.md). Full explanation of the project: [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md).
 
 ## Setup
 
@@ -56,6 +56,9 @@ minilang bottomup expr 'id*id+id' --table          # SLR table and the shift-red
 minilang bottomup lr_l_eq_r --compare              # SLR conflict, LALR and LR(1) fine
 minilang bottomup lr1_cc 'cdd' --method lalr --items   # LALR states merged from LR(1)
 minilang compare 'id+id*id'                        # LL(1) and SLR traces side by side
+minilang calc                                      # Yacc (PLY) desk calculator, interactive
+minilang calc -e 'x = 2 ^ 10; x / 3' --trace       # every shift / reduce / recovery step
+minilang calc --spec                               # the grammar as a Yacc .y file
 minilang parsetree '9-5+2' --dot tree.dot           # Graphviz file (add --png if dot is installed)
 make -C lex demo                                 # Flex programs (needs flex + gcc)
 python scripts/buffer_experiment.py              # writes docs/buffer_experiment.md
@@ -68,6 +71,7 @@ python scripts/buffer_experiment.py              # writes docs/buffer_experiment
 | `minilang/` | the compiler and workbench package (engine) |
 | `frontend/` | web interface: React + TypeScript + Tailwind (Vite), served by `minilang ui` |
 | `minilang/webapi.py` | JSON API (FastAPI) that the web interface calls; no algorithm lives here |
+| `yacc_calc/` | desk calculator built with PLY (Python Lex-Yacc), Chapter 4.9 |
 | `app/` | the older Streamlit interface (`minilang ui --classic`) |
 | `examples/` | sample `.mini` programs; `*.expected` holds the expected output of valid programs |
 | `tests/` | pytest tests; `tests/expected/` holds golden outputs (`pytest --update-golden` rewrites them) |

@@ -135,3 +135,12 @@ def test_bottomup():
     assert c["conflicts"][0]["symbol"] == "=" and c["run"] is None
     assert [x["states"] for x in c["compare"]] == [10, 14, 10]
     assert post("bottomup", {"text": "E E -> x", "method": "slr"})["error"]["line"] == 1
+
+
+def test_calc():
+    r = post("calc", {"text": "x = 2 ^ 5\nx + * 1\nx / 4"})
+    assert [l["values"] for l in r["lines"]] == [["x = 32"], [], ["8"]]
+    assert r["lines"][1]["recovered"] and r["variables"] == {"x": "32"}
+    assert r["trace"][-1]["action"] == "accept"
+    spec = client.get("/api/calc/spec").json()
+    assert "%%" in spec["spec"] and spec["report"]

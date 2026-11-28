@@ -1,4 +1,4 @@
-import { ArrowDownNarrowWide, ArrowUpNarrowWide, Braces, Cpu, LayoutDashboard, Network, Repeat2, Type, Workflow, type LucideIcon } from "lucide-react";
+import { ArrowDownNarrowWide, ArrowUpNarrowWide, Braces, Calculator, Cpu, LayoutDashboard, Network, Repeat2, Type, Workflow, type LucideIcon } from "lucide-react";
 
 export interface NavItem { path: string; title: string; icon: LucideIcon; tag: string; text: string }
 
@@ -29,6 +29,10 @@ export const NAV: { group: string; items: NavItem[] }[] = [
       text: "Backtracking, predictive and table-driven LL(1) parsing, with the parse tree growing from the root down." },
     { path: "/bottom-up", title: "Bottom-Up Parsing", icon: ArrowUpNarrowWide, tag: "Syntax analysis",
       text: "SLR, canonical LR(1) and LALR: items, automaton, ACTION/GOTO table, conflicts and precedence, shift-reduce with the tree growing from the leaves." },
+  ] },
+  { group: "Parser generators", items: [
+    { path: "/yacc-calc", title: "Yacc Calculator", icon: Calculator, tag: "Yacc / PLY",
+      text: "A desk calculator generated from a Yacc-style grammar with PLY: precedence declarations and error-token recovery, with the LALR parser's every move." },
   ] },
 ];
 
