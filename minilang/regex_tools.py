@@ -144,5 +144,16 @@ DEFINITIONS: list[Definition] = [
 BY_NAME = {d.name: d for d in DEFINITIONS}
 
 
+def expand_repetition(r: str, m: int, n: int | None) -> str:
+    """r{m,n} written with the basic operators only (concatenation, |, *), 3.3:
+    m copies of r, then n - m optional copies (r|ε); r{m,} is m copies then r*."""
+    if m < 0 or (n is not None and n < m):
+        raise ValueError("need 0 <= m <= n")
+    atom = r if len(r) == 1 or (r.startswith("(") and r.endswith(")")) else f"({r})"
+    parts = [atom] * m
+    parts += [atom + "*"] if n is None else [f"({atom}|ε)"] * (n - m)
+    return "".join(parts) or "ε"
+
+
 def matches(name: str, s: str) -> bool:
     return BY_NAME[name].check(s)

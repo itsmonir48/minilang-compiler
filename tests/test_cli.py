@@ -18,3 +18,14 @@ def test_python_dash_m_version():
         check=True,
     )
     assert result.stdout.strip() == f"minilang {__version__}"
+
+
+def test_inputs_starting_with_minus(capsys):
+    """'-(2+3)*4' is an input, not an option."""
+    from minilang.cli import main
+
+    assert main(["translate", "-(2+3)*+4"]) == 0
+    assert "postfix        : 2 3 + ~ 4 *" in capsys.readouterr().out
+    assert main(["translate", "~ 5", "--from", "prefix"]) == 0
+    assert main(["parsetree", "-a"]) == 1                     # unary minus: clear error
+    assert "unary minus" in capsys.readouterr().err

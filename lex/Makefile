@@ -1,5 +1,5 @@
 # Build the Flex programs into lex/build/.   Usage:  make -C lex   /   make -C lex demo
-PROGS := minilang wc numbers urls_emails strip_comments
+PROGS := minilang wc numbers urls_emails strip_comments fortran_do
 BUILD := build
 
 all: $(addprefix $(BUILD)/,$(PROGS))
@@ -17,6 +17,7 @@ demo: all
 	@echo "== numbers.l";        $(BUILD)/numbers samples/text.txt
 	@echo "== urls_emails.l";    $(BUILD)/urls_emails samples/text.txt
 	@echo "== strip_comments.l"; $(BUILD)/strip_comments samples/comments.c
+	@echo "== fortran_do.l (trailing context /)"; $(BUILD)/fortran_do samples/fortran.txt
 
 clean:
 	rm -rf $(BUILD)

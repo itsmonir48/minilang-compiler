@@ -86,3 +86,25 @@ def test_regex_command(capsys):
     out = capsys.readouterr().out
     assert "'p-k4'  yes" in out and "'p-k9'  no" in out
     assert main(["regex", "nope"]) == 2
+
+
+def test_expand_repetition_matches_python_counted_repetition():
+    """r{m,n} written with | and * only accepts exactly the strings r{m,n} accepts."""
+    import itertools
+    import re
+
+    from minilang.regex_tools import expand_repetition
+
+    for r, m, n in [("a", 2, 4), ("ab", 1, 3), ("a", 0, 2), ("ab", 2, None), ("a", 3, 3)]:
+        mine = re.compile(expand_repetition(r, m, n).replace("ε", ""))
+        ref = re.compile(f"(?:{r}){{{m},{'' if n is None else n}}}")
+        for k in range(9):
+            for s in map("".join, itertools.product("ab", repeat=k)):
+                assert bool(mine.fullmatch(s)) == bool(ref.fullmatch(s)), (r, m, n, s)
+
+
+def test_cli_expand(capsys):
+    from minilang.cli import main
+
+    assert main(["regex", "--expand", "ab", "1", "3"]) == 0
+    assert capsys.readouterr().out.strip() == "ab{1,3}  =  (ab)((ab)|ε)((ab)|ε)"

@@ -77,3 +77,10 @@ def test_strip_comments(build):
     assert "block comment" not in out and "line comment" not in out and "inline" not in out
     assert 'printf("not a // comment and not a /* comment */\\n");' in out
     assert out.count("\n") == (LEX / "samples" / "comments.c").read_text().count("\n")
+
+
+def test_fortran_do_trailing_context(build):
+    """'/' looks ahead: DO is a keyword only when '=...,' follows (3.5.4)."""
+    out = run(build / "fortran_do", LEX / "samples" / "fortran.txt").stdout.split("--\n")
+    assert out[0].split() == ["ID", "DO5I", "ASSIGN", "REAL", "1.25"]
+    assert out[1].split()[:4] == ["KEYWORD", "DO", "NUM", "5"]

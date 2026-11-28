@@ -78,6 +78,11 @@ def cmd_regex(args: argparse.Namespace) -> int:
     """Test strings against the regular definitions of the lab sheet (3.3)."""
     from minilang import regex_tools as rt
 
+    if args.expand:
+        r, m, n = args.expand
+        print(f"{r}{{{m},{'' if n == '-' else n}}}  =  "
+              f"{rt.expand_repetition(r, int(m), None if n == '-' else int(n))}")
+        return 0
     if args.name is None:
         rows = [[d.name, d.description, d.pattern or "(function)"] for d in rt.DEFINITIONS]
         print(render_table(["Name", "Language", "Pattern"], rows, args.md))
@@ -647,6 +652,13 @@ def cmd_calc(args: argparse.Namespace) -> int:
         _print_calc(calc.run(line)[0])
 
 
+def cmd_repl(args: argparse.Namespace) -> int:
+    """Interactive MiniLang (all compiler phases on every line)."""
+    from minilang.repl import main as repl_main
+
+    return repl_main()
+
+
 def cmd_ui(args: argparse.Namespace) -> int:
     """Start the web interface: the React app (default) or the Streamlit one (--classic)."""
     import shutil
@@ -721,6 +733,8 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("regex", help="test strings against regular definitions (3.3)")
     p.add_argument("name", nargs="?", help="definition name; omit to list all")
     p.add_argument("strings", nargs="*")
+    p.add_argument("--expand", nargs=3, metavar=("R", "M", "N"),
+                   help="write R{M,N} with basic operators only (N = - for R{M,})")
     p.add_argument("--md", action="store_true", help="print tables as Markdown")
     p.set_defaults(func=cmd_regex)
 
@@ -837,6 +851,9 @@ def build_parser() -> argparse.ArgumentParser:
                    help="PLY's LALR report (states and actions, like y.output)")
     p.set_defaults(func=cmd_calc)
 
+    p = sub.add_parser("repl", help="interactive MiniLang: type statements, see the result")
+    p.set_defaults(func=cmd_repl)
+
     p = sub.add_parser("ui", help="open the web interface in the browser")
     p.add_argument("--port", type=int, default=8501)
     p.add_argument("--headless", action="store_true", help="do not open a browser")
@@ -846,9 +863,27 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _protect_inputs(argv: list[str]) -> list[str]:
+    """An expression such as  -(2+3)*4  starts with '-', so argparse would take it for an
+    option. Inputs that start with '-' but are not options of these commands get a leading
+    space, which argparse does not treat as a prefix; main() removes it again."""
+    out = []
+    for a in argv:
+        if a.startswith("-") and not a.startswith("--") and a not in ("-h", "-e"):
+            out.append(" " + a)
+        else:
+            out.append(a)
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
-    args = parser.parse_args(argv)
+    argv = list(sys.argv[1:] if argv is None else argv)
+    args = parser.parse_args(_protect_inputs(argv))
+    for name in ("expr", "input", "value", "string", "file"):
+        v = getattr(args, name, None)
+        if isinstance(v, str) and v.startswith(" -"):
+            setattr(args, name, v[1:])
     if args.command is None:
         parser.print_help()
         return 0

@@ -9,7 +9,8 @@ with step-by-step top-down and bottom-up parse traces.
 
 CIT 412 Compiler Design and Automata Theory Sessional.
 
-Status: Phase 7 (Yacc-style calculator with PLY) done. See [ROADMAP.md](ROADMAP.md). Full explanation of the project: [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md).
+Status: complete (v1.0): every phase of the roadmap is done. See [ROADMAP.md](ROADMAP.md). Full explanation of the project: [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md) ·
+lab sheet coverage: [docs/lab_mapping.md](docs/lab_mapping.md) · lab report: [docs/report.md](docs/report.md).
 
 ## Setup
 
@@ -59,6 +60,8 @@ minilang compare 'id+id*id'                        # LL(1) and SLR traces side b
 minilang calc                                      # Yacc (PLY) desk calculator, interactive
 minilang calc -e 'x = 2 ^ 10; x / 3' --trace       # every shift / reduce / recovery step
 minilang calc --spec                               # the grammar as a Yacc .y file
+minilang repl                                      # interactive MiniLang
+./demo.sh                                          # every demo in order (--pause for a presentation)
 minilang parsetree '9-5+2' --dot tree.dot           # Graphviz file (add --png if dot is installed)
 make -C lex demo                                 # Flex programs (needs flex + gcc)
 python scripts/buffer_experiment.py              # writes docs/buffer_experiment.md

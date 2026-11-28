@@ -8,10 +8,11 @@
 This guide explains what the project does, how each part works, and why it was built
 this way. Section 13 lists likely viva questions with short answers.
 
-Status when this guide was written (2026-11-25): Phases 0, 1, 2, 3 and 3.5 of
-[ROADMAP.md](../ROADMAP.md) are finished. Phases 4 to 8 (main parser, semantic checks,
-three-address code, LR parsers, Yacc calculator, final report) are planned, not built.
-Every "planned" item below is marked as such.
+Status (updated 2026-11-28): every phase of [ROADMAP.md](../ROADMAP.md) is finished,
+Phases 0 to 8. The compiler runs MiniLang programs end to end, and the workbench covers
+Chapters 2–4, including LR parsing and a Yacc-style calculator. Two more documents go
+with this guide: [lab_mapping.md](lab_mapping.md) maps every lab sheet topic to the code,
+and [report.md](report.md) is the lab report, generated from real runs.
 
 ---
 
@@ -35,8 +36,8 @@ three question files is one module of this single tool, not a separate exercise 
 - **Show the steps, not only the answer.** The lab problems ask for traces: stack
   contents, derivations, FIRST/FOLLOW passes, backtracking. So every algorithm records
   its steps, and the web pages let you move through them with a slider.
-- **Write the algorithms by hand.** No parser library is used (PLY is planned only for
-  the Yacc phase, because the lab asks for a Yacc-style tool there). This way every
+- **Write the algorithms by hand.** No parser library is used, except PLY in the Yacc
+  part, because the lab asks for a Yacc-style tool there. This way every
   algorithm in the textbook has a matching function in the code.
 - **Check the results automatically.** Every module has tests, and several tests
   compare the output with answers printed in the textbook (Section 10).
@@ -67,8 +68,8 @@ if (fact >= 100 && !(n == 0)) print(fact); else print(0);
 
 The full grammar (EBNF) is in [ROADMAP.md](../ROADMAP.md), Section 2.
 
-Today the lexer handles the full language. The parser, checker and interpreter for
-whole programs come in Phases 4 and 5.
+The whole language is compiled and run: `minilang run examples/factorial.mini` prints
+`120`.
 
 ## 4. Architecture
 
@@ -76,12 +77,11 @@ whole programs come in Phases 4 and 5.
                          MiniLang compiler pipeline
 source.mini ─► Lexer ─► Parser ─► AST ─► Semantic check ─► Three-address code ─► Run
               (Ch 3)   (Ch 2/4)  (2.8)   (2.7 symbol table)     (2.8)          (interpreter)
-               done    planned  planned      planned           planned           planned
 
-                         Workbench (done)
+                         Workbench
   Strings & regex (3.3) · Translators (Ch 2) · Grammar workbench (4.2–4.4)
   Top-down parsing (4.4) · Expression → parse tree (2.2, 4.1, 4.2)
-  Bottom-up / LR parsing (4.5–4.8): planned
+  Bottom-up / LR parsing (4.5–4.8) · Yacc calculator with PLY (4.9)
 ```
 
 Folder layout:
@@ -90,13 +90,17 @@ Folder layout:
 |---|---|
 | `minilang/` | the engine (pure Python, no web code) |
 | `minilang/grammar/` | the Chapter 4 grammar workbench |
-| `app/` | the web interface (Streamlit): `Home.py` and `pages/` |
+| `minilang/webapi.py` | JSON API (FastAPI) that the web interface calls |
+| `frontend/` | the web interface: React + TypeScript + Tailwind |
+| `app/` | the older Streamlit interface (`minilang ui --classic`) |
+| `yacc_calc/` | the desk calculator built with PLY (4.9) |
 | `lex/` | Flex programs (3.5) and a Makefile |
 | `grammars/` | textbook grammars as text files |
 | `examples/` | MiniLang programs, valid and with errors |
 | `tests/` | pytest tests; `tests/expected/` holds golden outputs |
-| `scripts/` | the buffer-size experiment |
-| `docs/` | this guide and the experiment report |
+| `scripts/` | the buffer-size experiment, the report generator, the PDF script |
+| `docs/` | this guide, the lab mapping, the report, the experiment |
+| `demo.sh` | every demo in order (`./demo.sh --pause` for a presentation) |
 | `ROADMAP.md` | the plan, phase by phase, with checkboxes |
 
 The engine never imports the web code. The web pages and the command line both call
@@ -122,8 +126,8 @@ source .venv/bin/activate
 minilang ui          # opens http://localhost:8501 ; stop with Ctrl+C
 ```
 
-When Streamlit asks for an email on its first run, leave the field blank and press
-Enter.
+The first `minilang ui` builds the web interface with npm (Node.js is needed once).
+`minilang ui --classic` opens the older Streamlit interface instead.
 
 Command-line examples (each prints tables or trees in the terminal):
 
@@ -141,6 +145,15 @@ minilang derive expr_ambiguous 'id+id*id'            # two parse trees → ambig
 minilang topdown backtrack cad --method backtrack    # try, fail, backtrack
 minilang topdown expr_ll1 'id+id*id'                 # Stack | Input | Action
 minilang parsetree 'a + b * (c - 2)' --all           # parse tree, derivations, AST
+minilang run examples/factorial.mini                 # compile and run: 120
+minilang ast examples/parser_errors.mini --recovery  # 3 syntax errors, panic mode
+minilang semantic examples/semantic_errors.mini      # symbol tables, semantic errors
+minilang tac examples/factorial.mini                 # three-address code
+minilang bottomup expr 'id*id+id' --table            # SLR table, shift-reduce trace
+minilang bottomup lr_l_eq_r --compare                # SLR vs canonical LR vs LALR
+minilang calc                                        # Yacc (PLY) calculator
+minilang repl                                        # interactive MiniLang
+./demo.sh                                            # everything, in order
 make -C lex demo                                     # all Flex programs
 .venv/bin/pytest -q                                  # all tests
 ```
@@ -151,13 +164,19 @@ Every table command also takes `--md`, which prints the table as Markdown for a 
 
 | Page | What you can do |
 |---|---|
-| **Home** | A picture of the compiler pipeline (finished stages in green), links to every page, and the example program. |
+| **Home** | The compiler pipeline, a card for every page, the example program and a summary of the language. |
+| **Compiler** | Compile and run a whole program as you type: the output, the stage that failed, the syntax tree, the symbol tables (one card per scope), the three-address code, an instruction-by-instruction execution with the variables, and every error with what panic mode skipped. |
 | **Lexer** | See the [Lexer page](#lexer-page) below. |
 | **Strings & Regex** | Prefixes, suffixes, substrings and subsequences of a string, with their counts compared to the formulas. Test strings against the regular definitions from the lab sheet. |
 | **Translators** | Type an expression in infix, postfix or prefix and get the other two notations, its value and the **annotated parse tree** (attributes such as `post`, `pre`, `val` on every node). Step through the 2.5 translator: each `expr()`, `term()`, `factor()` call and each `print`. Roman numerals ↔ integers with their trees. Grammar checkers: binary numbers divisible by 3, balanced brackets, left- vs right-associative lists. |
 | **Grammar Workbench** | See the [Grammar Workbench page](#grammar-workbench-page) below. |
 | **Top-Down Parsing** | See the [Top-Down Parsing page](#top-down-parsing-page) below. |
 | **Parse Tree** | Type an expression: the parse tree and the syntax tree (AST) side by side. A slider walks through the leftmost or rightmost derivation and shows the tree half built at each step. A `.dot` file can be downloaded. |
+| **Bottom-Up Parsing** | SLR, canonical LR(1) or LALR on any grammar: the shift-reduce moves with the handle marked and the trees on the stack growing from the leaves up, the rightmost derivation, the sets of items and the automaton, the ACTION/GOTO table with every conflict and how it was resolved, a comparison of the three tables, and LL(1) next to SLR on one expression. |
+| **Yacc Calculator** | The PLY calculator: results line by line, variables, the parser trace with the recovery steps, the grammar as a `.y` file and PLY's LALR report. |
+
+All pages have a step player (play/pause, speed, ← → keys), dark and light mode, and
+inputs that can be typed freely; the examples are only starting points.
 
 ### Lexer page
 
@@ -481,6 +500,99 @@ is not installed. GitHub Actions installs Flex, so they run there.
   - In `a+b*c`, `*` is lower than `+` (precedence).
   - In `(a+b)*c`, the parentheses put `+` lower.
 
+### 7.14 MiniLang parser and syntax tree (Chapter 2.4, 2.8, 4.1; `parser.py`, `ast_nodes.py`)
+
+- **Problem:** turn a whole program into a syntax tree, and report every syntax error in
+  one run.
+- **How:**
+  - one recursive-descent function per nonterminal of the EBNF grammar (`bool → join →
+    equality → rel → expr → term → unary → factor`);
+  - loops build left-associative trees, and `else` binds to the nearest `if`;
+  - every AST node keeps its line and column, so later phases can point at the source.
+- **Panic-mode recovery (4.1.4):** after an error, tokens are skipped up to a
+  synchronizing token:
+  - `;` is consumed;
+  - `{ } int float if while print` are not consumed: the next statement starts there.
+
+  The recovery is recorded, and `minilang ast --recovery` and the Compiler page show it.
+  `examples/parser_errors.mini` gives exactly its 3 errors.
+
+### 7.15 Symbol tables and semantic check (Chapter 2.7; `symtab.py`, `semantic.py`)
+
+- **Chained tables (Fig. 2.37):**
+  - every block gets a table that points to the enclosing block's table;
+  - a lookup walks outward, so the innermost declaration wins;
+  - a name declared again inside a block gets a new name for the code (`x`, `x.1`).
+- **Errors and warnings:**
+  - errors: an undeclared name, or a name declared twice in one block;
+  - warning: a float assigned to an int.
+- **Types:** `int op int` gives int, a float operand gives float, and comparisons and
+  logic give int.
+
+### 7.16 Three-address code and the interpreter (Chapter 2.8, 6.2, 6.6; `tac.py`, `interpreter.py`)
+
+- **Quadruples:** `t1 = a * b`, `x = t1`, `goto L`, `if a < b goto L`, `print x`, with
+  conversions `(int)` / `(float)`.
+- **Control flow:** `while` and `if/else` become labels and jumps.
+- **Short-circuit:** `&&`, `||` and `!` are compiled into jumping code with true and false
+  labels, so the right operand is skipped when the left one decides
+  (`x == 1 || 1/0 == 1` never divides).
+- **Interpreter:** runs the list with a label map and a program counter.
+  - `int / int` truncates toward zero, as in C.
+  - Division by zero and endless loops (a step limit) are runtime errors with the
+    source position.
+
+### 7.17 Bottom-up parsing: SLR, canonical LR(1), LALR (Chapter 4.5–4.8; `grammar/lr*.py`)
+
+- **Items and automaton:**
+  - LR(0) items, CLOSURE and GOTO build the canonical collection;
+  - states are numbered as in the textbook figures (12 states for grammar 4.1,
+    Fig. 4.31).
+- **SLR:** reduce A → α on FOLLOW(A).
+- **Canonical LR(1):** items carry a lookahead; reduce only on that lookahead.
+- **LALR:** canonical LR(1) states with the same core are merged. This gives as many
+  states as SLR; it can create reduce/reduce conflicts, which are marked.
+- **One driver for all three tables:**
+  - every move shows the stack, the symbols and the input before the move (Fig. 4.38);
+  - a reduce marks the handle;
+  - the trees on the stack grow from the leaves up;
+  - the reductions read backwards are a rightmost derivation.
+- **Conflicts (4.8):**
+  - a shift/reduce conflict is settled by the precedence of the production (its last
+    terminal) against the lookahead token (`%left`, `%right`, `%nonassoc` in the
+    grammar file);
+  - without precedence, shift (the dangling else);
+  - reduce/reduce: the earlier production wins.
+
+  Every conflict is listed with how it was settled.
+- **Matches the textbook:**
+  - grammar 4.49 has an SLR conflict on `=` but none in LR(1) or LALR;
+  - grammar 4.55 has 10 canonical LR(1) states and 7 LALR states.
+
+### 7.18 Yacc calculator (Chapter 4.9; `yacc_calc/calc.py`)
+
+- **PLY (Python Lex-Yacc):**
+  - tokens are regular expressions and rules are written in docstrings;
+  - PLY builds an LALR(1) parser, with the same precedence declarations and `error`
+    token as Yacc;
+  - it is used because Bison is not installed.
+- **The calculator:** variables, `+ - * / %`, `^` (right-associative), unary minus with
+  `%prec UMINUS`, parentheses, `sqrt`, `abs`, `int`.
+- **Error recovery:** `line : error NEWLINE` reports a bad line and goes on with the
+  next one. The trace shows the recovery: pop states until one can shift `error`, shift
+  it, discard input up to the newline, reduce the error rule.
+
+### 7.19 Interactive MiniLang (`repl.py`)
+
+`minilang repl` keeps a program:
+
+- every accepted statement is added to it;
+- the whole program is compiled and run again, and only the new output is shown;
+- a bare expression prints its value;
+- a line with an error is not kept.
+
+Commands: `:tokens`, `:ast`, `:tac`, `:vars`, `:program`, `:reset`.
+
 ## 8. Error handling summary
 
 | Where | Example input | Message |
@@ -493,10 +605,14 @@ is not installed. GitHub Actions installs Flex, so they run there.
 | LL(1) parser | `id+*id` | `no rule for T on '*'; expected one of: (, id` at column 4 |
 | Parse tree | `(a+b` | `expected ')' to close '(' at line 1, column 1, found end of input` |
 | Grammar file | `E E -> x` | `the left side of a rule must be one nonterminal` with line number |
+| MiniLang parser | `fact = 1 n = 2;` | `expected ';' after the assignment, found 'n'`, then panic mode goes on |
+| Semantic check | `b = 3;` (b not declared) | `'b' is assigned but not declared` |
+| Semantic check | `int d; d = 2.5;` | warning: `float value assigned to int 'd'` |
+| Interpreter | `x = 7 / 0;` | runtime error `division by zero` at the position of `/` |
+| LR parser | `id+*id` | `unexpected '*' in state 6; expected one of: (, id` |
+| Yacc calculator | `x + * 2` | `unexpected '*'`; the line is skipped, the next lines run |
 
 No input crashes the program. The web pages show the same messages with a caret.
-Panic-mode recovery for whole programs (many syntax errors in one run) is part of
-Phase 4.
 
 ## 9. Design decisions
 
@@ -504,7 +620,7 @@ Phase 4.
 |---|---|
 | Python | readable code that is close to the textbook pseudocode; the lab sheets allow it |
 | Hand-written lexer and parsers | each textbook algorithm has a matching function that can be shown and explained |
-| Streamlit web interface | a browser page with pictures, without writing HTML/JavaScript; the graphs are drawn in the browser, so Graphviz need not be installed |
+| React + FastAPI web interface | full control over layout and animation (step players, trees that grow, dark mode); the Python engine is unchanged behind a JSON API; diagrams are drawn in the browser, so Graphviz need not be installed |
 | Engine separate from the web code | the same code is tested from the command line and shown on the pages |
 | Every algorithm records its steps | the lab problems ask for traces; the pages replay the steps with a slider |
 | Parse trees built in the left-recursive shape | the parser uses loops (no left recursion), but the tree must match the textbook grammar and its associativity |
@@ -515,19 +631,19 @@ Phase 4.
 
 - **Running the tests:** `.venv/bin/pytest -q`. GitHub Actions runs the whole suite on
   every push, with Python 3.12 and 3.14 and with Flex installed.
-- **Test count:** 222 tests passed at the end of Phase 3.5.
-
-| Test file | Tests | What it covers |
-|---|---|---|
-| `test_lexer.py` | 43 | every token type, line/column, attributes, errors, same tokens for every buffer size |
-| `test_buffer.py` | 17 | buffer pair, sentinels, reloads at the boundary, lexeme too long |
-| `test_regex_tools.py` | 20 | string terms, formulas, regular definitions |
-| `test_flex.py` | 9 | the Flex scanner gives the same tokens as the Python lexer (skipped without Flex) |
-| `test_translators.py` | 62 | three notations, Roman numerals, grammar checkers |
-| `test_grammar.py` | 30 | loader, transforms, FIRST/FOLLOW, LL(1), derivations, three top-down parsers |
-| `test_parse_tree.py` | 17 | tree shapes, derivations, AST, errors |
-| `test_app.py` | 12 | every web page runs (Streamlit AppTest), every grammar with every method |
-| `test_errors.py`, `test_cli.py`, `test_diagrams.py` | 12 | error format, CLI, diagrams match the lexer |
+- **Test count:** the current count and the number per test file are in
+  [report.md](report.md), Section 6. They are produced by a test run, not typed by hand.
+- **What the test files cover:**
+  - **Lexer and buffer:** every token type, positions, errors, buffer reloads.
+  - **Flex:** the Flex scanner gives the same tokens as the Python lexer.
+  - **Translators:** the three notations, Roman numerals, the grammar checkers.
+  - **Grammar workbench:** grammars, transforms, FIRST/FOLLOW, LL(1), derivations, the
+    top-down parsers.
+  - **LR:** LR(0), SLR, LR(1), LALR, precedence.
+  - **Compiler:** the parser, the semantic check, TAC, the interpreter.
+  - **Yacc calculator.**
+  - **Interfaces:** every web page, the API, the CLI, the REPL, and `demo.sh`
+    (run from start to end).
 
 - **Checked against the textbook:**
   - FIRST and FOLLOW of grammar 4.28 equal Example 4.30.
@@ -535,6 +651,11 @@ Phase 4.
   - The trace for `id+id*id` has the same moves as Fig. 4.21.
   - Algorithm 4.19 on grammar 4.18 gives the result of Example 4.20.
   - Left factoring of 4.23 gives `S → i E t S S' | a`, `S' → e S | ε`.
+  - LR(0) items of Fig. 4.31; the SLR table of Fig. 4.37, cell by cell; the moves of
+    Fig. 4.38.
+  - Grammar 4.49: SLR conflict on `=`, none in LR(1) or LALR; grammar 4.55: 10 LR(1)
+    and 7 LALR states.
+  - Every example program prints its `.expected` output.
 - **Property tests:** the result must hold for many generated inputs.
   - 300 random expressions are translated through all three notations and back, and
     give the same strings and value.
@@ -544,12 +665,19 @@ Phase 4.
     length 6.
   - `id+id+id+id+id` has 14 trees in the ambiguous grammar (Catalan(4) = 14).
   - Every string of the divisible-by-3 grammar up to length 10 is divisible by 3.
+  - 300 random arithmetic expressions, compiled and run, give the C result.
+  - SLR, canonical LR(1) and LALR accept exactly the strings of L(G) and build the same
+    tree as the derivation search.
+  - Random token sequences never crash the MiniLang parser.
 - **Bugs the tests found:**
   - A crash in the web page when errors were cached (`CompileError` could not be
     pickled).
   - A postfix input such as `12` was read as two tokens.
   - A page test failed when run alone because of the import path.
-  - All three are fixed and now have tests.
+  - Sliders in the older interface crashed when a run had only one step.
+  - The `.y` view of the calculator missed `%prec UMINUS`.
+  - An expression starting with `-` was taken for a command-line option.
+  - All of them are fixed and now have tests.
 
 ## 11. Limitations (stated openly)
 
@@ -567,23 +695,24 @@ Phase 4.
 - **Buffer timing:** the experiment times are from one machine and one Python version
   (listed in the report). They show a trend, not general numbers.
 
-## 12. What comes next (planned, not built yet)
+## 12. Not covered
 
-| Phase | Content |
-|---|---|
-| 4 | MiniLang parser and AST, panic-mode error recovery (many syntax errors in one run) |
-| 5 | scoped symbol table (2.7), semantic checks, three-address code (2.8), TAC interpreter; `minilang run examples/factorial.mini` prints `120` |
-| 6 | LR(0) items, SLR, canonical LR(1), LALR; shift-reduce visualizer with handles; conflict resolution with precedence; SLR/CLR/LALR comparison |
-| 7 | Yacc-style calculator with PLY, including the `error` token |
-| 8 | full CLI, `demo.sh`, `docs/lab_mapping.md`, final lab report |
+See [lab_mapping.md](lab_mapping.md), "Not covered":
+
+- line-anchor proofs (`^`, `$`);
+- splitting HTML/XML into lexemes;
+- phrase-level error recovery.
+
+The lab sheets name C/C++/Java and Yacc/Bison; the project uses Python and PLY.
 
 ## 13. Likely viva questions
 
 **What is your project?**
-A compiler for a small C-like language, MiniLang, plus a workbench that shows the
-Chapter 2–4 algorithms step by step in a web interface. Lexing, translators, the
-grammar workbench, top-down parsing and parse trees are finished; the full compiler
-back end and LR parsing are next.
+A compiler for a small C-like language, MiniLang. It runs every phase, from tokens to
+three-address code and its execution. Next to it is a workbench that shows the Chapter
+2–4 algorithms step by step in a web interface: translation schemes, regular
+definitions, Flex, FIRST/FOLLOW, LL(1), SLR, canonical LR(1), LALR and a Yacc
+calculator.
 
 **What is the difference between a token, a pattern and a lexeme?**
 A token is a pair of a name and an optional attribute, e.g. `<id, 0>`. A pattern
@@ -690,21 +819,63 @@ By induction on the parse tree. `11` = 3 and `1001` = 9; appending `0` doubles a
 multiple of 3; joining two multiples of 3 gives num₁·2^k + num₂, again a multiple of 3.
 The converse is false: `10101` (= 21) is divisible by 3 but is not generated.
 
-## 14. Lab sheet coverage (done so far)
+**How does your parser recover from a syntax error?**
+Panic mode (4.1.4). It reports the error, then skips tokens until a synchronizing
+token: it consumes a `;`, or stops before `{ } int float if while print`. Then it parses
+the next statement. One run of `parser_errors.mini` reports all 3 errors.
 
-| Lab topic | Where in the project |
-|---|---|
-| 2.2 grammars, parse trees, postfix grammar, comma lists, Roman numerals, divisible by 3 | `translators.py`, `parse_tree.py`, Translators and Parse Tree pages |
-| 2.3 SDT: infix → prefix, postfix → infix, postfix → prefix, Roman ↔ int, annotated trees | `translators.py`, Translators page |
-| 2.4 recursive descent, left-recursion removal | `grammar/topdown.py`, `grammar/transforms.py` |
-| 2.5 infix → postfix translator | `translators.py` (step-by-step trace) |
-| 3.1 tokens, lexemes, attributes | `lexer.py`, Lexer page |
-| 3.2 buffer pairs, sentinels, buffer size | `buffer.py`, `docs/buffer_experiment.md` |
-| 3.3 string terms, regular definitions | `regex_tools.py`, Strings & Regex page |
-| 3.4 transition diagrams | `lexer.py`, `app/diagrams.py`, Lexer page |
-| 3.5 Lex/Flex programs | `lex/` |
-| 4.1 parse trees | `parse_tree.py`, Parse Tree page |
-| 4.2 derivations, ambiguity, L(G) | `grammar/derivation.py`, Grammar Workbench |
-| 4.3 left recursion, left factoring, dangling else | `grammar/transforms.py`, `grammars/dangling_else_fixed.txt` |
-| 4.4 FIRST/FOLLOW, LL(1) table, stack traces, recursive descent | `grammar/first_follow.py`, `grammar/ll1.py`, `grammar/topdown.py` |
-| 2.7, 2.8, 4.1 (error recovery), 4.5–4.9 | planned, Phases 4–7 |
+**How does your symbol table handle nested blocks?**
+Each block has its own table with a link to the enclosing one (2.7). A lookup searches
+the current table, then follows the links outward, so the innermost declaration is
+found first. When the block ends, its table is no longer searched.
+
+**What is three-address code? Show `a = b * c + d`.**
+Instructions with at most one operator on the right:
+`t1 = b * c`, `t2 = t1 + d`, `a = t2`. Temporaries hold the intermediate values.
+
+**How are `&&` and `||` compiled?**
+Into jumps (6.6.3). For `B1 && B2`: if B1 is false, jump to the false label, so B2 is
+never evaluated; otherwise go on with B2. For `B1 || B2`: if B1 is true, jump to the
+true label. This is short-circuit evaluation.
+
+**What is a handle?**
+In a right-sentential form, the substring that matches a production body and whose
+reduction is one step back in a rightmost derivation. The shift-reduce parser reduces
+handles; the tool marks the handle at every reduce.
+
+**SLR vs canonical LR(1) vs LALR?**
+- **SLR:** reduces A → α on FOLLOW(A).
+- **Canonical LR(1):** items carry a lookahead, and a reduce happens only on that
+  lookahead. It is most precise but has more states.
+- **LALR:** merges LR(1) states with the same core. It has the SLR number of states and
+  almost the LR(1) precision, which is what Yacc uses.
+- **Grammar 4.49:** SLR has a conflict on `=`, while LALR and LR(1) do not.
+
+**Can LALR merging create conflicts?**
+Yes, reduce/reduce conflicts, never new shift/reduce ones. The tool marks such
+conflicts as "from merging"; a test shows one on a grammar that is LR(1) but not LALR.
+
+**How does Yacc use precedence to settle a conflict?**
+It compares the precedence of the production (its last terminal, or `%prec`) with that
+of the lookahead token. The higher one wins. On a tie, `%left` reduces, `%right` shifts
+and `%nonassoc` makes an error. Without precedence, Yacc shifts, which matches each
+else with the nearest then.
+
+**What does the error token do in Yacc?**
+On a syntax error, the parser pops states until one can shift `error`, shifts it, then
+discards input until it can continue. With `line : error NEWLINE`, that means skipping
+to the end of the line. The calculator trace shows each of these moves.
+
+**Why PLY and not Bison?**
+Bison is not installed on the development machine. PLY implements the same LALR(1)
+construction, precedence declarations and error token in Python.
+
+**Why does LR parsing give a rightmost derivation in reverse?**
+Each reduce replaces a handle by a nonterminal: one rightmost-derivation step taken
+backwards. Reading the reductions from the last to the first gives the rightmost
+derivation. The tool prints it.
+
+## 14. Lab sheet coverage
+
+Every topic of the three lab sheets, with its code, command and web page, is in
+[lab_mapping.md](lab_mapping.md).
