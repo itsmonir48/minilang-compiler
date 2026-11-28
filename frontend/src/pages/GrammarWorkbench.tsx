@@ -74,7 +74,7 @@ function LeftRecursion({ a }: { a: Analysis }) {
         ? <Alert tone="warning" title="Left-recursive nonterminals">{rec.map(([k, c]) => `${k} (${[c[0], ...c.slice(1).map((x) => `${x} …`)].join(" ⇒ ")})`).join(", ")}</Alert>
         : <Alert tone="success" title="No left recursion (immediate or indirect)." />}
       <Segmented value={mode} onChange={setMode} options={[{ id: "general", label: "Algorithm 4.19 (general)" }, { id: "immediate", label: "Immediate only" }]} />
-      <div className="grid gap-5 xl:grid-cols-2">
+      <div className="grid gap-5 [&>*]:min-w-0 xl:grid-cols-2">
         <Card title="Steps"><Code className="text-[12px] leading-5">{r.steps.join("\n")}</Code></Card>
         <Card title="Result"><Code>{r.grammar}</Code>
           {r.still.length > 0 && <div className="mt-3"><Alert tone="error">Still left-recursive: {r.still.join(", ")}. Immediate removal does not handle indirect recursion; use Algorithm 4.19.</Alert></div>}
@@ -88,7 +88,7 @@ function Factoring({ a }: { a: Analysis }) {
   const f = a.left_factor;
   return (
     <div className="space-y-5">
-      <div className="grid gap-5 xl:grid-cols-2">
+      <div className="grid gap-5 [&>*]:min-w-0 xl:grid-cols-2">
         <Card title="Steps (Algorithm 4.21)"><Code className="text-[12px] leading-5">{f.steps.join("\n")}</Code></Card>
         <Card title="Result"><Code>{f.grammar}</Code></Card>
       </div>
@@ -111,7 +111,7 @@ function Sets({ a }: { a: Analysis }) {
         {show ? "Hide" : "Show"} how the sets grow (FIRST: {a.first_passes.length} passes, FOLLOW: {a.follow_passes.length})
       </button>
       {show && (
-        <div className="grid gap-5 xl:grid-cols-2">
+        <div className="grid gap-5 [&>*]:min-w-0 xl:grid-cols-2">
           {([["FIRST", a.first_passes], ["FOLLOW", a.follow_passes]] as const).map(([t, ps]) => (
             <Card key={t} title={t} subtitle="the last pass changes nothing">
               <Table mono head={["Pass", ...nts]} rows={ps.map((p, i) => [i + 1, ...nts.map((n) => set(p[n]))])} />
@@ -152,7 +152,7 @@ export default function GrammarWorkbench() {
       <PageHeader eyebrow="Syntax analysis" title="Grammar Workbench"
         description="Load a textbook grammar or write your own, then analyse it: derivations and ambiguity, the language L(G), left recursion, left factoring, FIRST/FOLLOW and the LL(1) table."
         chips={["4.2 Derivations and ambiguity", "4.3 Writing a grammar", "4.4 FIRST, FOLLOW, LL(1)"]} />
-      <div className="grid gap-5 xl:grid-cols-[1.1fr_1fr]">
+      <div className="grid gap-5 [&>*]:min-w-0 xl:grid-cols-[1.1fr_1fr]">
         <Card><GrammarInput name={name} text={text} onPick={(n, t) => { setName(n); setText(t); }}
           onChange={(t) => { setText(t); setName(null); }} /></Card>
         <div className="space-y-4">

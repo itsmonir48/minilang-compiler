@@ -9,7 +9,7 @@ with step-by-step top-down and bottom-up parse traces.
 
 CIT 412 Compiler Design and Automata Theory Sessional.
 
-Status: Phase 3.5 (expression → parse tree) done. See [ROADMAP.md](ROADMAP.md). Full explanation of the project: [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md).
+Status: Phase 4 (MiniLang parser and syntax tree) done. See [ROADMAP.md](ROADMAP.md). Full explanation of the project: [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md).
 
 ## Setup
 
@@ -30,6 +30,8 @@ minilang ui                                      # web interface (React); the fi
 minilang ui --classic                            # the older Streamlit interface
 minilang tokens examples/factorial.mini          # Lexeme | Token | Attribute table
 minilang tokens examples/lexer_errors.mini       # 4 lexical errors with line:col
+minilang ast examples/factorial.mini             # syntax tree of a whole program
+minilang ast examples/parser_errors.mini --recovery   # 3 syntax errors in one run (panic mode)
 minilang tokens --buffer-size 8 --stats examples/scopes.mini
 minilang strings abcd                            # prefixes, suffixes, substrings, ...
 minilang regex                                   # list the regular definitions

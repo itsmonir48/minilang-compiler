@@ -41,7 +41,7 @@ function StringTerms() {
         </div>
       </Card>
       {!data ? <Loading /> : (
-        <div className="grid gap-5 xl:grid-cols-[1.4fr_1fr]">
+        <div className="grid gap-5 [&>*]:min-w-0 xl:grid-cols-[1.4fr_1fr]">
           <Card title="String terms" subtitle="ε is the empty string">
             <div className="space-y-4">
               {([["Prefixes", data.prefixes], ["Suffixes", data.suffixes], ["Proper prefixes", data.proper_prefixes],
@@ -76,7 +76,7 @@ function RegularDefinitions() {
   const d = defs.data?.find((x) => x.name === name);
   if (!defs.data) return <Loading />;
   return (
-    <div className="grid gap-5 xl:grid-cols-[1fr_1fr]">
+    <div className="grid gap-5 [&>*]:min-w-0 xl:grid-cols-[1fr_1fr]">
       <Card title="Regular definition">
         <div className="space-y-4">
           <label className="block">

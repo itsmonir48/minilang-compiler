@@ -1,10 +1,14 @@
-import { ArrowDownNarrowWide, Braces, LayoutDashboard, Network, Repeat2, Type, Workflow, type LucideIcon } from "lucide-react";
+import { ArrowDownNarrowWide, Braces, Cpu, LayoutDashboard, Network, Repeat2, Type, Workflow, type LucideIcon } from "lucide-react";
 
 export interface NavItem { path: string; title: string; icon: LucideIcon; tag: string; text: string }
 
 export const NAV: { group: string; items: NavItem[] }[] = [
   { group: "Overview", items: [
     { path: "/", title: "Home", icon: LayoutDashboard, tag: "", text: "" },
+  ] },
+  { group: "MiniLang compiler", items: [
+    { path: "/compiler", title: "Compiler", icon: Cpu, tag: "Compiler",
+      text: "Compile a whole MiniLang program: tokens, the syntax tree, and every lexical and syntax error found in one run with panic-mode recovery." },
   ] },
   { group: "Lexical analysis", items: [
     { path: "/lexer", title: "Lexer", icon: Braces, tag: "Lexical analysis",

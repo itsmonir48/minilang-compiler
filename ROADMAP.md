@@ -212,10 +212,11 @@ User gives an expression such as `a + b * (c - 2)`; the tool prints its **parse 
 - [x] CLI `parsetree EXPR [--derivations --ast --all --dot FILE --png]`; web page **Parse Tree** (both derivations step by step, AST beside the tree)
 
 ### Phase 4 — Main parser + AST (Ch 2.4, 2.8, 4.1) (4 days)
-- [ ] `ast_nodes.py`: `Program, Decl, Assign, If, While, Block, Print, BinOp, UnOp, Id, Num`; ASCII tree printer
-- [ ] `parser.py`: recursive descent following Section 2 grammar, builds AST
-- [ ] Panic-mode recovery: on error, report, skip tokens to a sync set (`;`, `}`, FOLLOW(stmt)), continue → many errors in one run
-- [ ] Tests: valid programs give expected AST; broken programs give the expected error list
+- [x] `ast_nodes.py`: `Program, Decl, Assign, If, While, Block, Print, BinOp, UnOp, Id, Num`; ASCII tree printer; every node keeps its line and column
+- [x] `parser.py`: recursive descent following Section 2 grammar, builds AST (left-associative operators, `else` binds to the nearest `if`, relational operators not chained)
+- [x] Panic-mode recovery: on error, report, skip tokens to a sync set (`;` consumed; `{ } int float if while print` kept), continue → many errors in one run; every recovery is recorded (skipped tokens, resume point)
+- [x] Tests: valid programs give expected AST; broken programs give the expected error list (`parser_errors.mini`: exactly 3); random token soup never crashes
+- [x] CLI `minilang ast file.mini [--positions --recovery]`; web page **Compiler** (pipeline status, syntax tree, errors with their recovery)
 
 ### Phase 5 — Symbol table + semantic check + TAC + interpreter (Ch 2.7, 2.8) (4–5 days)
 - [ ] `symtab.py`: `Env` with parent link; new env per block; lookup walks outward (2.7)

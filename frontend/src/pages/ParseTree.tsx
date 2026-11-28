@@ -44,7 +44,7 @@ export default function ParseTree() {
         description="Type an expression and see its parse tree and syntax tree side by side, with the leftmost and rightmost derivations step by step."
         chips={["2.2 Parse trees", "2.8 Syntax trees", "4.2 Derivations"]} />
 
-      <div className="grid gap-5 xl:grid-cols-[1.5fr_1fr]">
+      <div className="grid gap-5 [&>*]:min-w-0 xl:grid-cols-[1.5fr_1fr]">
         <Card>
           <div className="space-y-4">
             <TextInput label="Expression" hint="tokenized by the Phase 1 lexer" value={expr}
@@ -65,7 +65,7 @@ export default function ParseTree() {
         const cur = Math.min(k ?? d.lines.length - 1, d.lines.length - 1);
         return (
           <div className="mt-6 space-y-6">
-            <div className="grid gap-5 xl:grid-cols-[1.6fr_1fr]">
+            <div className="grid gap-5 [&>*]:min-w-0 xl:grid-cols-[1.6fr_1fr]">
               <Card title="Parse tree" subtitle={`${data.nodes} nodes, height ${data.height}; the leaves, read left to right, are the expression`}
                 actions={<button onClick={() => download(data.tree)} className="flex items-center gap-1.5 rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"><Download className="h-3.5 w-3.5" />.dot</button>}>
                 <TreeView root={data.tree} />
@@ -79,7 +79,7 @@ export default function ParseTree() {
                 options={[{ id: "leftmost", label: "Leftmost" }, { id: "rightmost", label: "Rightmost" }]} />}>
               <div className="space-y-4">
                 <StepPlayer count={d.lines.length} value={cur} onChange={setK} label="Step" />
-                <div className="grid gap-5 xl:grid-cols-[1fr_1.4fr]">
+                <div className="grid gap-5 [&>*]:min-w-0 xl:grid-cols-[1fr_1.4fr]">
                   <Trace lines={d.lines.map((l, i) => (i === 0 ? "     " : order === "leftmost" ? "⇒lm  " : "⇒rm  ") + l)}
                     kinds={d.lines.map(() => "")} current={cur} onPick={setK} maxHeight={480} />
                   <TreeView root={d.trees[cur]} />

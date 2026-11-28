@@ -4,6 +4,7 @@ import { Layout } from "./components/Layout";
 import { Loading } from "./components/ui";
 import Home from "./pages/Home";
 
+const Compiler = lazy(() => import("./pages/Compiler"));
 const Lexer = lazy(() => import("./pages/Lexer"));
 const StringsRegex = lazy(() => import("./pages/StringsRegex"));
 const Translators = lazy(() => import("./pages/Translators"));
@@ -17,6 +18,7 @@ export default function App() {
       <Suspense fallback={<Loading label="Loading page…" />}>
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/compiler" element={<Compiler />} />
           <Route path="/lexer" element={<Lexer />} />
           <Route path="/strings-regex" element={<StringsRegex />} />
           <Route path="/translators" element={<Translators />} />

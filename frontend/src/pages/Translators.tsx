@@ -118,7 +118,7 @@ function Roman() {
     </Card>
   );
   return (
-    <div className="grid gap-5 xl:grid-cols-2">
+    <div className="grid gap-5 [&>*]:min-w-0 xl:grid-cols-2">
       {side("Roman → integer", roman, setRoman, r1.data, dr, ["XIV", "XLIX", "MCMXCIV", "IIII"], "e.g. MCMXCIV")}
       {side("Integer → Roman", num, setNum, r2.data, dn, ["4", "1994", "2026", "3999"], "1 to 3999")}
     </div>
@@ -140,7 +140,7 @@ function Div3() {
   return (
     <div className="space-y-5">
       <Code>{d.grammar}</Code>
-      <div className="grid gap-5 xl:grid-cols-2">
+      <div className="grid gap-5 [&>*]:min-w-0 xl:grid-cols-2">
         <Card title="Check one string">
           <div className="space-y-4">
             <TextInput label="Binary string" value={bits} onChange={setBits} placeholder="e.g. 1001" />
@@ -210,7 +210,7 @@ function Lists() {
           <p className="text-sm text-slate-500">Both grammars generate the same strings, but the trees lean opposite ways: the left-recursive one groups (a, b), c and the right-recursive one groups a, (b, c), just like left- and right-associative operators.</p>
         </div>
       </Card>
-      <div className="grid gap-5 xl:grid-cols-2">
+      <div className="grid gap-5 [&>*]:min-w-0 xl:grid-cols-2">
         {[left.data, right.data].map((d, i) => (
           <Card key={i} title={i === 0 ? "Left-associative" : "Right-associative"} subtitle={d && !isError(d) ? d.grammar : ""}>
             {!d ? <Loading /> : isError(d) ? <ErrorBox error={d.error} source={dt} /> : d.tree && <TreeView root={d.tree} showAttrs={false} />}

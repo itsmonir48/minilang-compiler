@@ -1,0 +1,39 @@
+Program
+├── Decl int
+│   └── id (n)
+├── Decl int
+│   └── id (fact)
+├── Assign =
+│   ├── id (n)
+│   └── num (5)
+├── Assign =
+│   ├── id (fact)
+│   └── num (1)
+├── While
+│   ├── >
+│   │   ├── id (n)
+│   │   └── num (1)
+│   └── Block
+│       ├── Assign =
+│       │   ├── id (fact)
+│       │   └── *
+│       │       ├── id (fact)
+│       │       └── id (n)
+│       └── Assign =
+│           ├── id (n)
+│           └── -
+│               ├── id (n)
+│               └── num (1)
+└── If-Else
+    ├── &&
+    │   ├── >=
+    │   │   ├── id (fact)
+    │   │   └── num (100)
+    │   └── !
+    │       └── ==
+    │           ├── id (n)
+    │           └── num (0)
+    ├── Print
+    │   └── id (fact)
+    └── Print
+        └── num (0)

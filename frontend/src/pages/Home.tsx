@@ -8,7 +8,7 @@ import { PAGES } from "../lib/nav";
 
 // compiler stages and whether they are built yet (see ROADMAP.md)
 const STAGES: [string, string, boolean][] = [
-  ["Lexer", "tokens", true], ["Parser", "syntax", false], ["AST", "syntax tree", false],
+  ["Lexer", "tokens", true], ["Parser", "syntax", true], ["AST", "syntax tree", true],
   ["Semantic check", "scopes, types", false], ["Three-address code", "intermediate code", false],
   ["Run", "interpreter", false],
 ];

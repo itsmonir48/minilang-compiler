@@ -405,6 +405,27 @@ def cmd_parsetree(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_ast(args: argparse.Namespace) -> int:
+    """Parse a MiniLang file and print its syntax tree; report every error (Phase 4)."""
+    from minilang.ast_nodes import render
+    from minilang.parser import parse
+
+    source = _read_source(args.file)
+    r = parse(source)
+    print(render(r.program, positions=args.positions))
+    if args.recovery and r.recoveries:
+        print("\npanic-mode recovery:")
+        for rc in r.recoveries:
+            skipped = " ".join(rc.skipped) or "(nothing)"
+            print(f"  line {rc.error.line}: skipped {skipped}  ->  resumed at {rc.resumed_at}")
+    if r.errors:
+        print(file=sys.stderr)
+        print("\n".join(e.format(source) for e in r.errors), file=sys.stderr)
+        print(f"{len(r.errors)} error(s)", file=sys.stderr)
+        return 1
+    return 0
+
+
 def cmd_ui(args: argparse.Namespace) -> int:
     """Start the web interface: the React app (default) or the Streamlit one (--classic)."""
     import shutil
@@ -544,6 +565,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--png", action="store_true",
                    help="with --dot: also make a PNG if Graphviz 'dot' is installed")
     p.set_defaults(func=cmd_parsetree)
+
+    p = sub.add_parser("ast", help="parse a MiniLang file and print its syntax tree (Phase 4)")
+    p.add_argument("file")
+    p.add_argument("--positions", action="store_true", help="show line:col of every node")
+    p.add_argument("--recovery", action="store_true",
+                   help="show what panic-mode recovery skipped after each error")
+    p.set_defaults(func=cmd_ast)
 
     p = sub.add_parser("ui", help="open the web interface in the browser")
     p.add_argument("--port", type=int, default=8501)

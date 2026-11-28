@@ -27,7 +27,9 @@ from minilang.grammar.first_follow import first_follow, sort_syms
 from minilang.grammar.grammar import (END, EPS, Grammar, grammar_comment, grammar_names,
                                       grammar_path, tokenize_input)
 from minilang.grammar.ll1 import build_ll1, input_text, node_at
+from minilang.ast_nodes import to_tree as ast_to_tree
 from minilang.lexer import Lexer
+from minilang.parser import parse as parse_program
 from minilang.parse_tree import (EXPR_GRAMMAR, derivation_lines, leftmost_sequence,
                                  parse_expression, partial_tree)
 from minilang.tokens import RELOP_TEXT, Token, TokenType as T
@@ -226,6 +228,26 @@ def regex_check(req: RegexRequest) -> dict:
         raise HTTPException(404, f"unknown definition {req.name!r}")
     d = rt.BY_NAME[req.name]
     return {"results": [{"string": s, "match": bool(d.check(s))} for s in req.strings]}
+
+
+# ----------------------------------------------------------------------------- compiler
+
+class SourceRequest(BaseModel):
+    source: str = Field(max_length=200_000)
+
+
+@app.post("/api/compile")
+def compile_source(req: SourceRequest) -> dict:
+    """Front end of the compiler: tokens, syntax tree, lexical and syntax errors."""
+    r = parse_program(req.source)
+    return {
+        "tokens": len([t for t in r.tokens if t.type is not T.EOF]),
+        "statements": len(r.program.stmts),
+        "ast": tree(ast_to_tree(r.program)),
+        "errors": [err_json(e) for e in r.errors],
+        "recoveries": [{"error": err_json(rc.error), "skipped": rc.skipped,
+                        "resumed_at": rc.resumed_at} for rc in r.recoveries],
+    }
 
 
 # ----------------------------------------------------------------------------- Chapter 2

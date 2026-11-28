@@ -63,6 +63,10 @@ export interface TopDownResult {
   steps?: TopDownStep[]; ll1?: LL1Table | null;
 }
 export interface Example { name: string; source: string }
+export interface CompileResult {
+  tokens: number; statements: number; ast: TreeNode; errors: ApiError[];
+  recoveries: { error: ApiError; skipped: string[]; resumed_at: string }[];
+}
 export interface GrammarFile { name: string; description: string; text: string }
 
 export type Result<T> = T | { error: ApiError };
@@ -83,6 +87,7 @@ export const api = {
   examples: () => call<Example[]>("examples"),
   grammars: () => call<GrammarFile[]>("grammars"),
   diagrams: () => call<Record<string, Diagram>>("diagrams"),
+  compile: (source: string) => call<CompileResult>("compile", { source }),
   lex: (source: string, half_size: number) => call<LexResult>("lex", { source, half_size }),
   strings: (s: string) => call<StringsResult>("strings", { s }),
   regexDefs: () => call<RegexDef[]>("regex"),

@@ -99,3 +99,11 @@ def test_topdown():
     rows = post("topdown/compare", {"text": "S -> i E t S | i E t S e S | a\nE -> b",
                                     "input": "ibta"})
     assert [x["result"] for x in rows] == ["accepted", "cannot run", "cannot run"]
+
+
+def test_compile():
+    ok = post("compile", {"source": "int n;\nn = 1 + 2 * 3;\nprint(n);"})
+    assert ok["errors"] == [] and ok["statements"] == 3
+    assert ok["ast"]["symbol"] == "Program" and ok["ast"]["children"][1]["symbol"] == "Assign ="
+    bad = post("compile", {"source": "fact = 1 n = 2;\nprint(fact);"})
+    assert bad["errors"][0]["line"] == 1 and bad["recoveries"][0]["skipped"] == ["n", "=", "2", ";"]

@@ -46,7 +46,7 @@ export default function TopDown() {
         description="Three top-down parsers on the same grammar and input, step by step. The parse tree grows from the root down, in leftmost-derivation order."
         chips={["4.4.1 Recursive descent", "4.4.1 Backtracking", "4.4.4 Table-driven LL(1)"]} />
 
-      <div className="grid gap-5 xl:grid-cols-[1.1fr_1fr]">
+      <div className="grid gap-5 [&>*]:min-w-0 xl:grid-cols-[1.1fr_1fr]">
         <Card><GrammarInput name={name} text={text}
           onPick={(n, t) => { setName(n); setText(t); reset(); }} onChange={(t) => { setText(t); setName(null); reset(); }} /></Card>
         <Card>
@@ -86,7 +86,7 @@ export default function TopDown() {
             {step.stack && <><span className="ml-3 text-slate-500">stack</span><Pill>{step.stack.join(" ")}</Pill></>}
             <span className="ml-3 text-slate-500">input</span><Pill tone="brand">{step.input}</Pill>
           </div>
-          <div className="grid gap-5 xl:grid-cols-[1.25fr_1fr]">
+          <div className="grid gap-5 [&>*]:min-w-0 xl:grid-cols-[1.25fr_1fr]">
             <Card title="Parse tree" subtitle="orange: the node of this step · dashed: not expanded yet · blue: terminals">
               <TreeView root={step.tree} activePath={step.active} showAttrs={false} minHeight={320} />
             </Card>

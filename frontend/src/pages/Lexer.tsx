@@ -151,7 +151,7 @@ export default function Lexer() {
         description="Write MiniLang code and watch it become tokens: attributes, the name table, lexical errors, the transition-diagram path of each token and the buffer pair."
         chips={["3.1 Tokens and attributes", "3.2 Buffer pairs and sentinels", "3.4 Transition diagrams"]} />
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid gap-6 [&>*]:min-w-0 xl:grid-cols-2">
         <Card title="Source code" subtitle="Type freely, or load an example to start from.">
           <div className="space-y-4">
             {examples.data && <Presets items={examples.data.map((e) => ({ label: e.name, value: e.source }))}
@@ -196,7 +196,7 @@ export default function Lexer() {
               <span className="text-slate-500">attribute</span><Pill>{step.token.attribute}</Pill>
               <span className="text-slate-500">at line {step.token.line}, column {step.token.col}</span>
             </div>
-            <div className="grid gap-5 xl:grid-cols-2">
+            <div className="grid gap-5 [&>*]:min-w-0 xl:grid-cols-2">
               <Card title="Source" subtitle="the current token is outlined">
                 <HighlightedSource source={src} tokens={tokens} errors={data!.errors} selected={stepIndex} />
               </Card>
