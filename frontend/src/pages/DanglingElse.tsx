@@ -80,11 +80,13 @@ function Side({ title, tone, source, onChange }: {
   return (
     <div className="min-w-0 space-y-4">
       <Card title={<span className="flex items-center gap-2">{title}<Pill tone={tone}>{tone === "amber" ? "nearest if wins" : "braces decide"}</Pill></span>}
-        subtitle="editable: change the values or the braces and watch the result">
-        <CodeEditor value={source} onChange={onChange} height="230px" />
+        subtitle="editable: change the values or the braces and watch the output">
+        <div className="space-y-3">
+          <CodeEditor value={source} onChange={onChange} height="196px" />
+          {data ? <Output d={data} /> : <Loading lines={2} />}
+        </div>
       </Card>
-      {!data ? <Loading lines={4} /> : (<>
-        <Output d={data} />
+      {data && (<>
         <Card title="Which if gets each else" subtitle="click an else to mark its if in the tree (line:col)">
           <ElseList elses={elses} picked={Math.min(picked, elses.length - 1)} onPick={setPicked} />
         </Card>
@@ -104,22 +106,10 @@ export default function DanglingElse() {
   return (
     <>
       <PageHeader eyebrow="Syntax analysis" title="Dangling Else"
-        description="In  if (a) if (b) S1 else S2  the else could belong to either if, so the grammar is ambiguous. MiniLang, like C and Java, gives it to the nearest if that has no else yet; braces move it to the outer if."
+        description={<>In <code className="rounded bg-slate-100 px-1.5 py-0.5 text-[13px] text-slate-700 dark:bg-slate-800 dark:text-slate-200">if (a) if (b) S1 else S2</code> the else could belong to either if, so the grammar is ambiguous. MiniLang, like C and Java, gives it to the <b className="font-semibold text-slate-700 dark:text-slate-200">nearest if</b> that has no else yet; braces move it to the outer if.</>}
         chips={["4.3.2 Eliminating ambiguity", "4.8.2 Dangling-else in LR parsing"]} />
 
       <div className="space-y-6">
-        <div className="grid gap-4 [&>*]:min-w-0 lg:grid-cols-3">
-          <Card title="1 · The problem">
-            <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">The rule <code>stmt → if (expr) stmt | if (expr) stmt else stmt</code> gives two parse trees for a nested if with one else. The two trees mean different programs, so they can print different things.</p>
-          </Card>
-          <Card title="2 · The rule">
-            <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">An <b>else</b> belongs to the <b>nearest if</b> before it that has no else yet. The recursive-descent parser does it by taking the else as soon as it sees it (<code>Parser.if_stmt</code>).</p>
-          </Card>
-          <Card title="3 · Other ways">
-            <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">An LR parser gets the same result by choosing <b>shift</b> on its shift/reduce conflict (Bottom-Up Parsing, grammar <code>dangling_else</code>). Or the grammar is rewritten with matched and open statements (<code>dangling_else_fixed</code>).</p>
-          </Card>
-        </div>
-
         <div className="space-y-2">
           <Presets label="Try" items={PAIRS.map((p) => ({ label: p.label, value: p.label }))}
             onPick={(v) => { const p = PAIRS.find((x) => x.label === v)!; setA(p.a); setB(p.b); setNote(p.note); }} />
@@ -129,6 +119,19 @@ export default function DanglingElse() {
         <div className="grid gap-6 [&>*]:min-w-0 xl:grid-cols-2">
           <Side title="A · without braces" tone="amber" source={a} onChange={setA} />
           <Side title="B · with braces" tone="green" source={b} onChange={setB} />
+        </div>
+
+        <div className="grid gap-4 [&>*]:min-w-0 lg:grid-cols-3">
+          {/* how the ambiguity is settled */}
+          <Card title="1 · The problem">
+            <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">The rule <code>stmt → if (expr) stmt | if (expr) stmt else stmt</code> gives two parse trees for a nested if with one else. The two trees mean different programs, so they can print different things.</p>
+          </Card>
+          <Card title="2 · The rule">
+            <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">An <b>else</b> belongs to the <b>nearest if</b> before it that has no else yet. The recursive-descent parser does it by taking the else as soon as it sees it (<code>Parser.if_stmt</code>).</p>
+          </Card>
+          <Card title="3 · Other ways">
+            <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">An LR parser gets the same result by choosing <b>shift</b> on its shift/reduce conflict (Bottom-Up Parsing, grammar <code>dangling_else</code>). Or the grammar is rewritten with matched and open statements (<code>dangling_else_fixed</code>).</p>
+          </Card>
         </div>
 
         <Card title="The same question in the textbook grammar"

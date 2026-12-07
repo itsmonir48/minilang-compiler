@@ -27,7 +27,7 @@ export function Card({ title, subtitle, actions, children, className, padded = t
 }
 
 export function PageHeader({ eyebrow, title, description, chips }: {
-  eyebrow: string; title: string; description: string; chips?: string[];
+  eyebrow: string; title: string; description: ReactNode; chips?: string[];
 }) {
   return (
     <div className="mb-5 border-b border-slate-200 pb-4 dark:border-slate-800">
@@ -78,8 +78,10 @@ export function Panel({ id, children }: { id: string; children: ReactNode }) {
   return <div key={id} className="animate-fade-in">{children}</div>;
 }
 
-export function Segmented<T extends string>({ options, value, onChange, label }: {
+export function Segmented<T extends string>({ options, value, onChange, label, fill = false }: {
   options: { id: T; label: string }[]; value: T; onChange: (t: T) => void; label?: string;
+  /** stretch over the full width, every option the same width (for the input pane) */
+  fill?: boolean;
 }) {
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
   const [pill, setPill] = useState({ left: 0, width: 0, top: 0, height: 0 });
@@ -91,12 +93,13 @@ export function Segmented<T extends string>({ options, value, onChange, label }:
   return (
     <div>
       {label && <Label>{label}</Label>}
-      <div className="relative inline-flex flex-wrap gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
+      <div className={cx("relative gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800",
+        fill ? "grid w-full auto-cols-fr grid-flow-col" : "inline-flex flex-wrap")}>
         <span className="absolute rounded-md bg-white shadow-sm transition-all duration-300 ease-out dark:bg-slate-950"
           style={pill} />
         {options.map((o) => (
           <button key={o.id} ref={(el) => { refs.current[o.id] = el; }} onClick={() => onChange(o.id)}
-            className={cx("relative rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors duration-200",
+            className={cx("relative whitespace-nowrap rounded-md py-1.5 text-[13px] font-medium transition-colors duration-200", fill ? "px-2 text-center" : "px-3",
               value === o.id ? "text-brand-700 dark:text-brand-300"
                 : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100")}>
             {o.label}

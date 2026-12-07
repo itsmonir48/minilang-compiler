@@ -248,7 +248,7 @@ export default function BottomUp() {
       <Workspace id="bottomup" side={<>
         <Card>
           <div className="space-y-4">
-            <Segmented label="Table" value={method} onChange={setMethod} options={METHODS} />
+            <Segmented fill label="Table" value={method} onChange={setMethod} options={METHODS} />
             <TextInput label="Input string" hint="terminals may be written without blanks" value={input}
               onChange={(v) => setInputs({ ...inputs, [key]: v })} placeholder="e.g. id+id*id" />
             {!data ? <Loading /> : grammarError ? <ErrorBox error={data.error!} source={dt} /> : (<>

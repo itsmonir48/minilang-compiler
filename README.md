@@ -37,6 +37,7 @@ minilang run examples/factorial.mini             # compile and run: prints 120
 minilang semantic examples/semantic_errors.mini  # symbol tables, 3 errors and 1 warning
 minilang tac examples/factorial.mini             # three-address code (--quads for a table)
 minilang run examples/scopes.mini --trace 20     # the first 20 executed instructions
+minilang dangling examples/dangling_else.mini    # which if gets each else, then the output
 minilang tokens --buffer-size 8 --stats examples/scopes.mini
 minilang strings abcd                            # prefixes, suffixes, substrings, ...
 minilang regex                                   # list the regular definitions

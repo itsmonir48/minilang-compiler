@@ -170,13 +170,15 @@ Every table command also takes `--md`, which prints the table as Markdown for a 
 | **Strings & Regex** | Prefixes, suffixes, substrings and subsequences of a string, with their counts compared to the formulas. Test strings against the regular definitions from the lab sheet. |
 | **Translators** | Type an expression in infix, postfix or prefix and get the other two notations, its value and the **annotated parse tree** (attributes such as `post`, `pre`, `val` on every node). Step through the 2.5 translator: each `expr()`, `term()`, `factor()` call and each `print`. Roman numerals ↔ integers with their trees. Grammar checkers: binary numbers divisible by 3, balanced brackets, left- vs right-associative lists. |
 | **Grammar Workbench** | See the [Grammar Workbench page](#grammar-workbench-page) below. |
+| **Dangling Else** | The same statements without and with braces side by side: the output of each, which `if` gets every `else` (and which other `if` the grammar would allow), the syntax tree with the owner marked, and the two parse trees of the textbook grammar with the one MiniLang chooses. |
 | **Top-Down Parsing** | See the [Top-Down Parsing page](#top-down-parsing-page) below. |
 | **Parse Tree** | Type an expression: the parse tree and the syntax tree (AST) side by side. A slider walks through the leftmost or rightmost derivation and shows the tree half built at each step. A `.dot` file can be downloaded. |
 | **Bottom-Up Parsing** | SLR, canonical LR(1) or LALR on any grammar: the shift-reduce moves with the handle marked and the trees on the stack growing from the leaves up, the rightmost derivation, the sets of items and the automaton, the ACTION/GOTO table with every conflict and how it was resolved, a comparison of the three tables, and LL(1) next to SLR on one expression. |
 | **Yacc Calculator** | The PLY calculator: results line by line, variables, the parser trace with the recovery steps, the grammar as a `.y` file and PLY's LALR report. |
 
 All pages have a step player (play/pause, speed, ← → keys), dark and light mode, and
-inputs that can be typed freely; the examples are only starting points.
+inputs that can be typed freely; the examples are only starting points. `Ctrl+K` (or `/`)
+opens a search over all pages.
 
 ### Lexer page
 

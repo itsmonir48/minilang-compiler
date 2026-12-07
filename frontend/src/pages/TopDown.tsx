@@ -13,8 +13,8 @@ import { useDebounced, useRequest, useStored } from "../lib/hooks";
 const EXPR_LL1 = "E  -> T E'\nE' -> + T E' | ε\nT  -> F T'\nT' -> * F T' | ε\nF  -> ( E ) | id\n";
 type Method = "backtrack" | "predictive" | "ll1";
 const METHODS: { id: Method; label: string }[] = [
-  { id: "backtrack", label: "Backtracking" }, { id: "predictive", label: "Predictive recursive descent" },
-  { id: "ll1", label: "Table-driven LL(1)" }];
+  { id: "backtrack", label: "Backtracking" }, { id: "predictive", label: "Predictive" },
+  { id: "ll1", label: "LL(1) table" }];
 
 export default function TopDown() {
   const [name, setName] = useStored<string | null>("td:name", "expr_ll1");
@@ -50,7 +50,7 @@ export default function TopDown() {
       <Workspace id="topdown" side={<>
         <Card>
           <div className="space-y-4">
-            <Segmented label="Method" value={method} onChange={(m) => { setMethod(m); reset(); }} options={METHODS} />
+            <Segmented fill label="Method" value={method} onChange={(m) => { setMethod(m); reset(); }} options={METHODS} />
             <TextInput label="Input string" hint="terminals may be written without blanks" value={input}
               onChange={(v) => { setInputs({ ...inputs, [key]: v }); reset(); }} placeholder="e.g. id+id*id" />
             {data?.refusal && (

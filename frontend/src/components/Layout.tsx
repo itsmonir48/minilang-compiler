@@ -1,8 +1,10 @@
-import { Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun, X } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun, X } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { NAV } from "../lib/nav";
-import { useBusy, useDarkMode, useStored } from "../lib/hooks";
+import { api } from "../lib/api";
+import { useBusy, useDarkMode, useRequest, useStored } from "../lib/hooks";
+import { CommandPalette } from "./CommandPalette";
 import { cx } from "./ui";
 
 const REPO = "https://github.com/itsmonir48/minilang-compiler";
@@ -28,6 +30,7 @@ function Logo({ compact }: { compact: boolean }) {
 }
 
 function Sidebar({ compact, onNavigate }: { compact: boolean; onNavigate?: () => void }) {
+  const info = useRequest(api.info, []);
   return (
     <nav className="flex h-full flex-col bg-navy-950 px-3 py-5">
       <Logo compact={compact} />
@@ -58,6 +61,7 @@ function Sidebar({ compact, onNavigate }: { compact: boolean; onNavigate?: () =>
       <div className={cx("mt-4 overflow-hidden whitespace-nowrap border-t border-white/10 px-3 pt-4 text-[11px] leading-relaxed text-slate-500 transition-opacity duration-200",
         compact && "opacity-0")}>
         CIT 412 · Compiler Design and<br />Automata Theory Sessional
+        {info.data && <div className="mt-1 font-mono text-[10.5px] text-slate-600">version {info.data.version}</div>}
       </div>
     </nav>
   );
@@ -78,6 +82,19 @@ export function Layout({ children }: { children: ReactNode }) {
   const dark = useDarkMode();
   const [open, setOpen] = useState(false);
   const [compact, setCompact] = useStored("sidebar:compact", false);
+  const [search, setSearch] = useState(false);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      const typing = t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName);
+      if ((e.key === "k" && (e.ctrlKey || e.metaKey)) || (e.key === "/" && !typing)) {
+        e.preventDefault();
+        setSearch(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   const { pathname } = useLocation();
   const current = NAV.flatMap((g) => g.items.map((i) => ({ ...i, group: g.group })))
     .find((i) => i.path === pathname);
@@ -114,6 +131,15 @@ export function Layout({ children }: { children: ReactNode }) {
             <span className="font-semibold text-slate-800 dark:text-slate-100">{current?.title ?? "Home"}</span>
           </div>
           <div className="ml-auto flex items-center gap-1">
+            <button onClick={() => setSearch(true)} title="Search pages (Ctrl+K)"
+              className="mr-2 hidden h-9 w-64 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-400 transition hover:border-slate-300 hover:text-slate-600 md:flex dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700 dark:hover:text-slate-300">
+              <Search className="h-4 w-4" />
+              <span className="flex-1 text-left">Search pages…</span>
+              <kbd className="rounded border border-slate-200 bg-white px-1.5 font-sans text-[10.5px] font-semibold text-slate-400 dark:border-slate-700 dark:bg-slate-800">Ctrl K</kbd>
+            </button>
+            <button onClick={() => setSearch(true)} title="Search pages" className={cx(iconBtn, "md:hidden")}>
+              <Search className="h-[18px] w-[18px]" />
+            </button>
             <a href={REPO} target="_blank" rel="noreferrer" title="Source code on GitHub" className={iconBtn}>
               <GithubIcon className="h-[18px] w-[18px]" />
             </a>
@@ -123,6 +149,7 @@ export function Layout({ children }: { children: ReactNode }) {
           </div>
           <ProgressBar />
         </header>
+        <CommandPalette open={search} onClose={() => setSearch(false)} />
         <main key={pathname} className="mx-auto max-w-[1680px] animate-page-in px-4 py-6 sm:px-6 lg:px-8">{children}</main>
       </div>
     </div>

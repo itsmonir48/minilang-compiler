@@ -38,7 +38,7 @@ function Notations() {
       <Card>
         <div className="grid gap-5 lg:grid-cols-[1fr_1.2fr]">
           <div className="space-y-4">
-            <Segmented label="Input notation" value={notation} onChange={(n) => { setNotation(n); setK(null); }}
+            <Segmented fill label="Input notation" value={notation} onChange={(n) => { setNotation(n); setK(null); }}
               options={[{ id: "infix", label: "Infix" }, { id: "postfix", label: "Postfix" }, { id: "prefix", label: "Prefix" }]} />
             <TextInput label="Expression" value={text} onChange={setText} placeholder="type an expression" />
             <Presets items={PRESETS[notation].map((v) => ({ label: v, value: v }))} onPick={setText} />
