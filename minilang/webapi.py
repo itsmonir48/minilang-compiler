@@ -29,6 +29,7 @@ from minilang.grammar.grammar import (END, EPS, Grammar, grammar_comment, gramma
                                       grammar_path, tokenize_input)
 from minilang.grammar.ll1 import build_ll1, input_text, node_at
 from minilang.ast_nodes import to_tree as ast_to_tree
+from minilang.dangling import else_owners
 from minilang.lexer import Lexer
 from minilang.compiler import compile_source
 from minilang.parse_tree import (EXPR_GRAMMAR, derivation_lines, leftmost_sequence,
@@ -255,6 +256,10 @@ def compile_program(req: SourceRequest) -> dict:
                    "parser": not any(e.kind == "parser" for e in r.errors),
                    "semantic": None if c.semantic is None else c.semantic.ok},
         "scopes": None, "tac": None, "run": None,
+        "elses": [{"else": {"line": e.owner.else_line, "col": e.owner.else_col},
+                   "owner": {"line": e.owner.line, "col": e.owner.col}, "path": e.path,
+                   "alternatives": [{"line": a.line, "col": a.col} for a in e.alternatives]}
+                  for e in else_owners(r.program)],
     }
     if c.semantic is not None:
         out["scopes"] = [{
@@ -435,6 +440,26 @@ def derive(req: DeriveRequest) -> dict:
                                     dv.forms(g, dv.rightmost_sequence(t), False)]})
     return {"tokens": toks, "count": len(d.sequences), "complete": d.complete,
             "count_text": d.count_text, "explored": d.explored, "trees": trees}
+
+
+DANGLING_INPUT = "if cond then if cond then other else other"
+
+
+@app.get("/api/dangling/grammar")
+def dangling_grammar() -> dict:
+    """The two parse trees of the textbook dangling-else grammar (4.14) for one string;
+    `nearest` marks the reading MiniLang (and C, Java, Yacc's shift) chooses."""
+    g = parse_grammar(grammar_path("dangling_else").read_text(encoding="utf-8"))
+    toks = [t for t, _ in tokenize_input(g, DANGLING_INPUT)]
+    d = dv.derive(g, toks, max_trees=10)
+    trees = []
+    for seq in d.sequences[:2]:
+        t = dv.tree_from_leftmost(g, seq)
+        # the root is "if expr then stmt" (4 children) when the inner if took the else
+        trees.append({"tree": tree(t), "nearest": len(t.children) == 4})
+    return {"grammar": "\n".join(ln for ln in grammar_path("dangling_else").read_text(
+                encoding="utf-8").splitlines() if not ln.startswith("#")),
+            "input": DANGLING_INPUT, "count": len(d.sequences), "trees": trees}
 
 
 class LanguageRequest(BaseModel):

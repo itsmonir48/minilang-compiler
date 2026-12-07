@@ -40,6 +40,7 @@ run ast examples/factorial.mini
 run semantic examples/scopes.mini
 run tac examples/factorial.mini
 run run examples/factorial.mini --trace 12
+run dangling examples/dangling_else.mini
 run_err ast examples/parser_errors.mini --recovery
 run_err semantic examples/semantic_errors.mini
 

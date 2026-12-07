@@ -144,3 +144,11 @@ def test_calc():
     assert r["trace"][-1]["action"] == "accept"
     spec = client.get("/api/calc/spec").json()
     assert "%%" in spec["spec"] and spec["report"]
+
+
+def test_dangling_else():
+    r = post("compile", {"source": "int a, b;\nif (a)\n  if (b) print(1);\n  else print(2);"})
+    assert r["elses"] == [{"else": {"line": 4, "col": 3}, "owner": {"line": 3, "col": 3},
+                           "path": [1, 1], "alternatives": [{"line": 2, "col": 1}]}]
+    g = client.get("/api/dangling/grammar").json()
+    assert g["count"] == 2 and sorted(t["nearest"] for t in g["trees"]) == [False, True]

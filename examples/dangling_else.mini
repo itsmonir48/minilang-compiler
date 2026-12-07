@@ -1,0 +1,43 @@
+/* Dangling else: in  if (a) if (b) S1 else S2  the else could belong to
+   either if, so the grammar is ambiguous. MiniLang uses the usual rule:
+   an else belongs to the nearest if that has no else yet. Braces move it
+   to the outer if. Run  minilang dangling examples/dangling_else.mini  to list
+   which if gets each else, or open the Syntax tree tab to see where it hangs.
+   Expected output:
+   2
+   4
+   5
+   6
+*/
+int a, b;
+a = 1;
+b = 0;
+
+// Case 1: a is true, b is false. The else belongs to the inner if,
+// so it runs and prints 2.
+if (a)
+    if (b) print(1);
+    else print(2);
+
+// Case 2: a is false. The whole inner if (with its else) is skipped,
+// so nothing is printed: the else did NOT go with the outer if.
+a = 0;
+if (a)
+    if (b) print(3);
+    else print(99);
+
+// Case 3: braces close the inner if, so this else belongs to the outer if.
+if (a) {
+    if (b) print(3);
+} else print(4);
+
+// Case 4: an else-if chain is the same rule applied again and again.
+b = 7;
+if (b < 5) print(0);
+else if (b < 10) print(5);
+else print(9);
+
+if (b > 5)
+    if (b > 6) print(6);
+    else print(8);
+else print(10);

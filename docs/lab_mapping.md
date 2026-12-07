@@ -70,6 +70,7 @@ Status:
 | 4.3 Immediate and indirect left recursion | Done | `transforms.remove_left_recursion` (Algorithm 4.19) | `grammar indirect_left_rec --remove-left-recursion` | Grammar Workbench → Left recursion |
 | 4.3 Left factoring | Done | `transforms.left_factor` (Algorithm 4.21) | `grammar left_factor --left-factor` | Grammar Workbench → Left factoring |
 | 4.3 Dangling else with matched/open statements | Done | `grammars/dangling_else_fixed.txt` (1 tree instead of 2) | `derive dangling_else_fixed 'if cond then if cond then other else other'` | Grammar Workbench |
+| 4.3 Dangling else in the MiniLang parser (else goes to the nearest if; braces move it) | Done | `parser.if_stmt`, `dangling.else_owners`, `examples/dangling_else.mini` | `dangling examples/dangling_else.mini` | Dangling Else page (without / with braces side by side) |
 | 4.4 FIRST and FOLLOW | Done | `grammar/first_follow.py` | `grammar expr_ll1 --first-follow` | Grammar Workbench → FIRST / FOLLOW |
 | 4.4 LL(1) table, multiply-defined entries | Done | `grammar/ll1.py` (`build_ll1`, `conflicts`) | `grammar expr_ll1 --ll1` · `grammar dangling_else --ll1` | Grammar Workbench → LL(1) table |
 | 4.4 Stack traces | Done | `ll1.ll1_parse` | `topdown expr_ll1 'id+id*id'` | Top-Down Parsing |

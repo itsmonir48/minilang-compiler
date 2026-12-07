@@ -200,11 +200,12 @@ class Parser:
         kw = self.advance()
         cond = self.condition("if")
         then = self.stmt()
-        else_ = None
-        if self.at(T.ELSE):                    # nearest if takes the else
-            self.advance()
+        else_, at = None, None
+        if self.at(T.ELSE):                    # dangling else: the nearest if takes it
+            at = self.advance()                # (see minilang/dangling.py)
             else_ = self.stmt()
-        return If(cond, then, else_, line=kw.line, col=kw.col)
+        return If(cond, then, else_, line=kw.line, col=kw.col,
+                  else_line=at.line if at else 0, else_col=at.col if at else 0)
 
     def while_stmt(self) -> While:
         kw = self.advance()

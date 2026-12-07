@@ -431,6 +431,23 @@ def cmd_ast(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_dangling(args: argparse.Namespace) -> int:
+    """Dangling else: which if gets each else, then the program's output (4.3.2)."""
+    from minilang.dangling import report
+
+    c, _ = _compile_or_report(args.file)
+    print(report(c.parsed.program))
+    if not c.ok:
+        return 1
+    res = c.run()
+    print("\noutput:")
+    print("\n".join(f"  {line}" for line in res.output) if res.output else "  (nothing printed)")
+    if res.error:
+        print(res.error.format(_read_source(args.file)), file=sys.stderr)
+        return 1
+    return 0
+
+
 def _compile_or_report(path: str):
     """Compile a file; print errors and warnings. Returns (compilation, source)."""
     from minilang.compiler import compile_source
@@ -807,6 +824,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--recovery", action="store_true",
                    help="show what panic-mode recovery skipped after each error")
     p.set_defaults(func=cmd_ast)
+
+    p = sub.add_parser("dangling", help="dangling else: which if gets each else, and the output")
+    p.add_argument("file")
+    p.set_defaults(func=cmd_dangling)
 
     p = sub.add_parser("semantic", help="symbol tables, semantic errors and warnings (2.7)")
     p.add_argument("file")

@@ -104,6 +104,9 @@ class If(AstNode):
     cond: AstNode
     then: AstNode
     else_: AstNode | None = None
+    # where the `else` keyword is (0 when there is none); not part of the tree's shape
+    else_line: int = field(default=0, kw_only=True, compare=False)
+    else_col: int = field(default=0, kw_only=True, compare=False)
 
     def label(self) -> str:
         return "If-Else" if self.else_ is not None else "If"

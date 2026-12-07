@@ -1,4 +1,4 @@
-import { ArrowDownNarrowWide, ArrowUpNarrowWide, Braces, Calculator, Cpu, LayoutDashboard, Network, Repeat2, Type, Workflow, type LucideIcon } from "lucide-react";
+import { ArrowDownNarrowWide, ArrowUpNarrowWide, Braces, Calculator, Cpu, LayoutDashboard, Network, Repeat2, Split, Type, Workflow, type LucideIcon } from "lucide-react";
 
 export interface NavItem { path: string; title: string; icon: LucideIcon; tag: string; text: string }
 
@@ -25,6 +25,8 @@ export const NAV: { group: string; items: NavItem[] }[] = [
   { group: "Syntax analysis", items: [
     { path: "/grammar-workbench", title: "Grammar Workbench", icon: Workflow, tag: "Syntax analysis",
       text: "Ambiguity, L(G), left recursion removal, left factoring, FIRST and FOLLOW, and the LL(1) table with its conflicts." },
+    { path: "/dangling-else", title: "Dangling Else", icon: Split, tag: "Syntax analysis",
+      text: "Which if gets the else: the same statements without and with braces side by side, their output, the syntax tree and the two textbook parse trees." },
     { path: "/top-down", title: "Top-Down Parsing", icon: ArrowDownNarrowWide, tag: "Syntax analysis",
       text: "Backtracking, predictive and table-driven LL(1) parsing, with the parse tree growing from the root down." },
     { path: "/bottom-up", title: "Bottom-Up Parsing", icon: ArrowUpNarrowWide, tag: "Syntax analysis",

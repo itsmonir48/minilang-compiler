@@ -75,7 +75,12 @@ export interface CompileResult {
   stages: { lexer: boolean; parser: boolean; semantic: boolean | null };
   scopes: Scope[] | null; tac: TacInstr[] | null;
   run: { output: string[]; error: ApiError | null; steps: number; memory: Record<string, string>; trace: RunTrace[] } | null;
+  elses: ElseOwner[];
 }
+export interface Pos { line: number; col: number }
+/** Dangling else: which if got this else, and which other ifs the grammar would allow. */
+export interface ElseOwner { else: Pos; owner: Pos; path: number[]; alternatives: Pos[] }
+export interface DanglingGrammar { grammar: string; input: string; count: number; trees: { tree: TreeNode; nearest: boolean }[] }
 export interface LRStep {
   states: number[]; symbols: string[]; input: string[]; action: string; kind: string;
   handle: [number, number] | null; forest: TreeNode;
@@ -120,6 +125,7 @@ export const api = {
   grammars: () => call<GrammarFile[]>("grammars"),
   diagrams: () => call<Record<string, Diagram>>("diagrams"),
   compile: (source: string) => call<CompileResult>("compile", { source }),
+  danglingGrammar: () => call<DanglingGrammar>("dangling/grammar"),
   lex: (source: string, half_size: number) => call<LexResult>("lex", { source, half_size }),
   strings: (s: string) => call<StringsResult>("strings", { s }),
   regexDefs: () => call<RegexDef[]>("regex"),

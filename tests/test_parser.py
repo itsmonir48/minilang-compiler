@@ -76,6 +76,22 @@ def test_dangling_else_binds_to_nearest_if():
     assert isinstance(outer.then, If) and outer.then.else_ is not None
 
 
+def test_braces_give_the_else_to_the_outer_if():
+    r = parse("if (a) { if (b) x = 1; } else x = 2;")
+    outer = r.program.stmts[0]
+    assert isinstance(outer, If) and outer.else_ is not None
+    assert isinstance(outer.then, Block) and outer.then.stmts[0].else_ is None
+
+
+def test_dangling_else_example():
+    r = parse((EXAMPLES / "dangling_else.mini").read_text())
+    ifs = [s for s in r.program.stmts if isinstance(s, If)]
+    # cases 1 and 2: the else is on the inner if; case 3: braces move it to the outer if
+    assert [i.else_ is None for i in ifs[:3]] == [True, True, False]
+    assert ifs[0].then.else_ is not None and ifs[1].then.else_ is not None
+    assert isinstance(ifs[2].then, Block) and ifs[2].then.stmts[0].else_ is None
+
+
 def test_nested_blocks_and_positions():
     r = parse("{\n  { x = 1; }\n}")
     outer = r.program.stmts[0]
@@ -85,7 +101,7 @@ def test_nested_blocks_and_positions():
 
 
 def test_examples_parse_without_errors():
-    for name in ("factorial", "scopes", "semantic_errors"):
+    for name in ("factorial", "scopes", "semantic_errors", "dangling_else"):
         r = parse((EXAMPLES / f"{name}.mini").read_text())
         assert r.ok, (name, [e.message for e in r.errors])
 
